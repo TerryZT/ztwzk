@@ -98,16 +98,31 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                             {details && <CharacterInfo details={details} />}
                         </div>
                         
-                        {/* Header Row: Stroke Practice */}
-                         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                            {[...Array(strokeCount)].map((_, index) => (
+                        {/* Header Row: Stroke and Tracing Practice */}
+                        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                          {[...Array(gridsPerRow)].map((_, index) => {
+                            if (index < strokeCount) {
+                              return (
                                 <TracingCharacterGrid
-                                    key={`stroke-${index}`}
-                                    strokes={strokes}
-                                    gridType={settings.gridType}
-                                    highlightStroke={index}
+                                  key={`stroke-${index}`}
+                                  strokes={strokes}
+                                  gridType={settings.gridType}
+                                  highlightStroke={index}
                                 />
-                            ))}
+                              );
+                            } else {
+                              return (
+                                <CharacterGrid
+                                  key={`tracing-fill-${index}`}
+                                  char={char}
+                                  details={null}
+                                  gridType={settings.gridType}
+                                  showPinyin={false}
+                                  isTracing={true}
+                                />
+                              );
+                            }
+                          })}
                         </div>
 
                         {/* Full Tracing Practice Rows */}
