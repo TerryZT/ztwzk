@@ -1,47 +1,67 @@
+
 'use server';
 /**
- * @fileOverview A flow for getting details about a Chinese character.
+ * @fileOverview An AI flow to get details about a Chinese character.
  *
- * - getDetailsForCharacter - A function that returns details for a given character.
- * - CharacterDetailsInput - The input type for the getDetailsForCharacter function.
- * - CharacterDetailsOutput - The return type for the getDetailsForCharacter function.
+ * - getCharacterDetails - A function that returns details for a given character.
+ * - CharacterDetails - The TypeScript type for the character details.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {ai, z} from '@/ai/genkit';
+import type {CharacterDetails as CharacterDetailsType} from '@/lib/types';
+import { CharacterDetailsSchema } from '@/lib/types';
 
-const CharacterDetailsInputSchema = z.string().length(1).describe("A single Chinese character.");
-export type CharacterDetailsInput = z.infer<typeof CharacterDetailsInputSchema>;
+export type CharacterDetails = z.infer<typeof CharacterDetailsSchema>;
 
-const CharacterDetailsOutputSchema = z.object({
-  pinyin: z.array(z.string()).describe("The pinyin pronunciation(s) of the character."),
-  radical: z.string().describe("The radical of the character."),
-  structure: z.string().describe("The character structure (e.g., 左右结构, 上下结构)."),
-});
-export type CharacterDetailsOutput = z.infer<typeof CharacterDetailsOutputSchema>;
-
-export async function getDetailsForCharacter(character: CharacterDetailsInput): Promise<CharacterDetailsOutput> {
-    return characterDetailsFlow(character);
-}
-
-const prompt = ai.definePrompt({
+const characterDetailsPrompt = ai.definePrompt({
   name: 'characterDetailsPrompt',
-  input: {schema: CharacterDetailsInputSchema },
-  output: {schema: CharacterDetailsOutputSchema},
-  prompt: `You are a Chinese lexicography expert. Provide the details for the character '{{{input}}}'.`,
+  input: {schema: z.string()},
+  output: {schema: CharacterDetailsSchema},
   config: {
-    model: 'googleai/gemini-2.5-flash',
-  }
+    model: 'googleai/gemini-1.5-flash', // Specify the model here
+  },
+  prompt: `Provide details for the Chinese character: {{{input}}}. Analyze the character and return its pinyin, radical, and structure.`,
 });
 
 const characterDetailsFlow = ai.defineFlow(
   {
     name: 'characterDetailsFlow',
-    inputSchema: CharacterDetailsInputSchema,
-    outputSchema: CharacterDetailsOutputSchema,
+    inputSchema: z.string(),
+    outputSchema: CharacterDetailsSchema,
   },
-  async (input) => {
-    const {output} = await prompt(input);
+  async (character) => {
+    const {output} = await characterDetailsPrompt(character);
     return output!;
   }
 );
+
+export async function getCharacterDetails(
+  character: string
+): Promise<CharacterDetailsType> {
+  // If the character is not a single Chinese character, return N/A
+  if (!/^[\u4e00-\u9fa5]$/.test(character)) {
+    return {
+      character,
+      pinyin: ['N/A'],
+      radical: 'N/A',
+      structure: 'N/A',
+    };
+  }
+
+  try {
+    const result = await characterDetailsFlow(character);
+    return result;
+  } catch (error) {
+    console.error(
+      `Failed to get details for character "${character}":`,
+      error
+    );
+    // Return a default object on error to prevent app crashes
+    return {
+      character,
+      pinyin: ['N/A'],
+      radical: 'N/A',
+      structure: 'N/A',
+    };
+  }
+}

@@ -1,8 +1,9 @@
 
 "use server";
-import { getDetailsForCharacter } from "@/ai/flows/character-details-flow";
 import type { CharacterDetails, StrokeSistine } from "./types";
 import { unstable_cache as cache } from "next/cache";
+import { getCharacterDetails } from "@/ai/flows/character-details-flow";
+
 
 export const getCharacterStrokeSVGs = cache(
   async (character: string): Promise<StrokeSistine> => {
@@ -27,34 +28,10 @@ export const getCharacterStrokeSVGs = cache(
   { revalidate: 3600 * 24 } // Cache for a day
 );
 
-export const getCharacterDetails = cache(
-  async (character: string): Promise<CharacterDetails> => {
-     try {
-       const details = await getDetailsForCharacter(character);
-       return {
-         character,
-         ...details,
-       }
-     } catch (e) {
-        console.error(`Failed to get details for ${character}`, e);
-        return {
-          character: character,
-          pinyin: ["N/A"],
-          radical: "N/A",
-          structure: "N/A",
-      };
-     }
-  },
-  ['character-details'],
-  { revalidate: 3600 * 24 } // Cache for a day
-);
-
 
 export const getCharacterData = async (character: string) => {
-    const [details, strokesData] = await Promise.all([
-        getCharacterDetails(character),
-        getCharacterStrokeSVGs(character)
-    ]);
+    const strokesData = await getCharacterStrokeSVGs(character);
+    const details = await getCharacterDetails(character);
 
     return {
         details,

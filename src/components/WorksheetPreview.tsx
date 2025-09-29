@@ -117,8 +117,9 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             <div className="space-y-4">
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
-                  const details = data?.details;
-                  const strokes = data?.strokesData?.strokes || [];
+                  if (!data) return null; // Wait for data to be loaded
+                  const { details, strokesData } = data;
+                  const strokes = strokesData?.strokes || [];
                   const strokeCount = strokes.length;
                   const gridsPerRow = settings.gridCount;
                   
