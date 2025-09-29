@@ -66,6 +66,50 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }, 100);
   };
   
+  const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
+    const rows = [];
+    let strokeIndex = 0;
+
+    while (strokeIndex < strokeCount) {
+      const rowGrids = [];
+      for (let i = 0; i < gridsPerRow && strokeIndex < strokeCount; i++) {
+        rowGrids.push(
+          <TracingCharacterGrid
+            key={`stroke-${strokeIndex}`}
+            strokes={strokes}
+            gridType={settings.gridType}
+            highlightStroke={strokeIndex}
+          />
+        );
+        strokeIndex++;
+      }
+      
+      // If this is the last row of stroke practice and it's not full, fill with tracing characters
+      if (strokeIndex === strokeCount && rowGrids.length < gridsPerRow) {
+        const remainingGrids = gridsPerRow - rowGrids.length;
+        for (let i = 0; i < remainingGrids; i++) {
+          rowGrids.push(
+            <CharacterGrid
+              key={`tracing-fill-${i}`}
+              char={char}
+              details={null}
+              gridType={settings.gridType}
+              showPinyin={false}
+              isTracing={true}
+            />
+          );
+        }
+      }
+
+      rows.push(
+        <div key={`stroke-row-${rows.length}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+          {rowGrids}
+        </div>
+      );
+    }
+    return rows;
+  }
+  
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-4 no-print">
@@ -102,32 +146,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                             {details && <CharacterInfo details={details} strokeCount={strokeCount} />}
                         </div>
                         
-                        {/* Header Row: Stroke and Tracing Practice */}
-                        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                          {[...Array(gridsPerRow)].map((_, index) => {
-                            if (index < strokeCount) {
-                              return (
-                                <TracingCharacterGrid
-                                  key={`stroke-${index}`}
-                                  strokes={strokes}
-                                  gridType={settings.gridType}
-                                  highlightStroke={index}
-                                />
-                              );
-                            } else {
-                              return (
-                                <CharacterGrid
-                                  key={`tracing-fill-${index}`}
-                                  char={char}
-                                  details={null}
-                                  gridType={settings.gridType}
-                                  showPinyin={false}
-                                  isTracing={true}
-                                />
-                              );
-                            }
-                          })}
-                        </div>
+                        {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
                         {/* Full Tracing Practice Rows */}
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
