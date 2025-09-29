@@ -18,7 +18,8 @@ const characterDetailsPrompt = ai.definePrompt({
   input: {schema: z.string()},
   output: {schema: CharacterDetailsSchema},
   config: {
-    model: 'googleai/gemini-1.5-flash', // Specify the model here
+    model: 'googleai/gemini-1.5-flash',
+    temperature: 0,
   },
   prompt: `Provide details for the Chinese character: {{{input}}}. Analyze the character and return its pinyin, radical, and structure.`,
 });
