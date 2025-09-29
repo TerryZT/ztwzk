@@ -83,7 +83,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   const medians = strokesData?.medians || [];
                   const strokeCount = strokes.length;
                   
-                  const strokePracticeGrids = Math.min(settings.gridCount, strokeCount);
+                  const strokePracticeGridsCount = Math.min(settings.gridCount, strokeCount);
                   const tracingPracticeGrids = settings.gridCount;
                   const emptyPracticeGrids = settings.gridCount;
 
@@ -105,7 +105,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                         {/* Stroke Practice Row */}
                         {strokeCount > 0 &&
                           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${settings.gridCount}, minmax(0, 1fr))` }}>
-                              {[...Array(strokePracticeGrids)].map((_, index) => (
+                              {[...Array(strokePracticeGridsCount)].map((_, index) => (
                                   <TracingCharacterGrid
                                       key={index}
                                       strokes={strokes}
