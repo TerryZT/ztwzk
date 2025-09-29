@@ -1,36 +1,13 @@
 
 "use server";
+import { getDetailsForCharacter } from "@/ai/flows/character-details-flow";
 import type { CharacterDetails, StrokeSistine } from "./types";
 import { unstable_cache as cache } from "next/cache";
-import { getDetailsForCharacter } from "@/ai/flows/character-details-flow";
-
-export const getCharacterDetails = cache(
-  async (character: string): Promise<CharacterDetails | null> => {
-    // Artificial delay to simulate network latency, can be removed.
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    try {
-        const detailsFromAI = await getDetailsForCharacter(character);
-        return {
-            character: character,
-            pinyin: detailsFromAI.pinyin,
-            radical: detailsFromAI.radical,
-            structure: detailsFromAI.structure,
-        };
-    } catch(e) {
-        console.error(`Failed to fetch details for character ${character}`, e);
-        // Return null on failure to distinguish from success
-        return null;
-    }
-  },
-  ['character-details'],
-  { revalidate: 3600 * 24 } // Cache for a day
-);
 
 export const getCharacterStrokeSVGs = cache(
   async (character: string): Promise<StrokeSistine> => {
     try {
-      const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${character}.json`, { cache: 'force-cache' });
+      const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${character}.json`);
       if (!response.ok) {
          console.warn(`No stroke data found for character: ${character}`);
          return { strokes: [], medians: [] };
@@ -50,6 +27,29 @@ export const getCharacterStrokeSVGs = cache(
   { revalidate: 3600 * 24 } // Cache for a day
 );
 
+export const getCharacterDetails = cache(
+  async (character: string): Promise<CharacterDetails> => {
+     try {
+       const details = await getDetailsForCharacter(character);
+       return {
+         character,
+         ...details,
+       }
+     } catch (e) {
+        console.error(`Failed to get details for ${character}`, e);
+        return {
+          character: character,
+          pinyin: ["N/A"],
+          radical: "N/A",
+          structure: "N/A",
+      };
+     }
+  },
+  ['character-details'],
+  { revalidate: 3600 * 24 } // Cache for a day
+);
+
+
 export const getCharacterData = async (character: string) => {
     const [details, strokesData] = await Promise.all([
         getCharacterDetails(character),
@@ -57,12 +57,7 @@ export const getCharacterData = async (character: string) => {
     ]);
 
     return {
-        details: details ?? {
-            character: character,
-            pinyin: ["N/A"],
-            radical: "N/A",
-            structure: "N/A",
-        },
+        details,
         strokesData
     };
 }

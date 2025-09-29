@@ -33,19 +33,18 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       };
       
       setIsLoading(true);
-      const newCharacterDataMap = new Map(characterDataMap);
+      const newCharacterDataMap = new Map<string, CharacterData>();
       let needsUpdate = false;
       
       for (const char of uniqueChars) {
-        if (!newCharacterDataMap.has(char)) {
-          needsUpdate = true;
-          const data = await getCharacterData(char);
-          if (data) newCharacterDataMap.set(char, data);
-        }
+        // Always fetch for simplicity, caching is handled by the action
+        const data = await getCharacterData(char);
+        newCharacterDataMap.set(char, data);
+        needsUpdate = true;
       }
 
       if(needsUpdate) {
-          setCharacterDataMap(new Map(newCharacterDataMap));
+          setCharacterDataMap(newCharacterDataMap);
       }
       setIsLoading(false);
     };
@@ -68,23 +67,19 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
 
     while (strokeIndex < strokeCount) {
       const rowGrids = [];
-      for (let i = 0; i < gridsPerRow && strokeIndex < strokeCount; i++) {
-        rowGrids.push(
-          <TracingCharacterGrid
-            key={`stroke-${char}-${strokeIndex}`}
-            strokes={strokes}
-            gridType={settings.gridType}
-            highlightStroke={strokeIndex}
-          />
-        );
-        strokeIndex++;
-      }
-      
-      // If this is the last row of stroke practice and it's not full, fill with tracing characters
-      if (strokeIndex === strokeCount && rowGrids.length < gridsPerRow) {
-        const remainingGrids = gridsPerRow - rowGrids.length;
-        for (let i = 0; i < remainingGrids; i++) {
+      for (let i = 0; i < gridsPerRow; i++) {
+        if(strokeIndex < strokeCount) {
           rowGrids.push(
+            <TracingCharacterGrid
+              key={`stroke-${char}-${strokeIndex}`}
+              strokes={strokes}
+              gridType={settings.gridType}
+              highlightStroke={strokeIndex}
+            />
+          );
+          strokeIndex++;
+        } else {
+           rowGrids.push(
             <CharacterGrid
               key={`tracing-fill-${char}-${i}`}
               char={char}
@@ -122,7 +117,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             <div className="space-y-4">
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
-                  const details = data?.details || null;
+                  const details = data?.details;
                   const strokes = data?.strokesData?.strokes || [];
                   const strokeCount = strokes.length;
                   const gridsPerRow = settings.gridCount;
