@@ -34,8 +34,14 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: Tra
             <path
               key={i}
               d={stroke}
-              fill={i === highlightStroke ? "hsl(var(--tracing-color))" : "hsl(var(--muted-foreground))"}
-              fillOpacity={i <= highlightStroke ? 1 : 0.3}
+              fill={
+                i === highlightStroke
+                  ? "hsl(var(--tracing-color))"
+                  : i < highlightStroke
+                  ? "hsl(var(--foreground))"
+                  : "hsl(var(--muted-foreground))"
+              }
+              fillOpacity={i > highlightStroke ? 0.3 : 1}
             />
           ))}
         </svg>
