@@ -7,6 +7,7 @@ import { getCharacterDetails, getCharacterStrokeSVGs } from "@/lib/actions";
 import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2 } from "lucide-react";
 import { TracingCharacterGrid } from "./TracingCharacterGrid";
+import { CharacterInfo } from "./CharacterInfo";
 
 export function WorksheetPreview({ settings }: { settings: Settings }) {
   const [characterDetailsMap, setCharacterDetailsMap] = useState(new Map<string, CharacterDetails>());
@@ -79,14 +80,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   const details = characterDetailsMap.get(char) || null;
                   const strokesData = characterStrokesMap.get(char);
                   const strokes = strokesData?.strokes || [];
-                  const medians = strokesData?.medians || [];
                   const strokeCount = strokes.length;
                   const gridsPerRow = settings.gridCount;
                   
                   return (
                     <div key={char} className="space-y-2 border-b last:border-b-0 pb-4">
-                        {/* Header Row: Example + Stroke Practice + Tracing */}
-                        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                        <div className="flex gap-4 items-start">
                            <CharacterGrid
                                 char={char}
                                 details={details}
@@ -94,10 +93,13 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 showPinyin={settings.showPinyin}
                                 isTracing={false}
                                 isExample={true}
-                                className="col-span-2"
+                                className="w-32 h-32 flex-shrink-0"
                             />
-                            
-                            {/* Stroke by stroke practice */}
+                            {details && <CharacterInfo details={details} />}
+                        </div>
+                        
+                        {/* Header Row: Stroke Practice */}
+                         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
                             {[...Array(strokeCount)].map((_, index) => (
                                 <TracingCharacterGrid
                                     key={`stroke-${index}`}
@@ -106,20 +108,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                     highlightStroke={index}
                                 />
                             ))}
-
-                            {/* Filler tracing grids in the first row */}
-                             {[...Array(Math.max(0, gridsPerRow - 2 - strokeCount))].map((_, index) => (
-                                <CharacterGrid
-                                    key={`filler-${index}`}
-                                    char={char}
-                                    details={null}
-                                    gridType={settings.gridType}
-                                    showPinyin={false}
-                                    isTracing={true}
-                                />
-                            ))}
                         </div>
-                        
+
                         {/* Full Tracing Practice Rows */}
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
                             <div key={`tracing-row-${rowIndex}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
