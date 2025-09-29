@@ -86,9 +86,9 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   const gridsForStrokes = Math.min(settings.gridCount - 1, strokeCount);
                   
                   return (
-                    <div key={char} className="space-y-2 border-b last:border-b-0 pb-6">
+                    <div key={char} className="space-y-4 border-b last:border-b-0 pb-6">
                         {/* Header Row */}
-                        <div className="flex items-start gap-4">
+                        <div className="flex items-center gap-4">
                             <CharacterGrid
                                 char={char}
                                 details={details}
