@@ -29,29 +29,31 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: Tra
           className="absolute inset-0 w-full h-full"
           viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
-          {/* Base character in light grey */}
-          {strokes.map((stroke, i) => (
-            <path
-              key={`base-${i}`}
-              d={stroke}
-              fill="hsl(var(--muted-foreground) / 0.15)"
-            />
-          ))}
-          {/* Strokes up to the highlighted one */}
-          {strokes.slice(0, highlightStroke).map((stroke, i) => (
-             <path
-              key={`done-${i}`}
-              d={stroke}
-              fill="hsl(var(--foreground))"
-            />
-          ))}
-          {/* Highlighted stroke */}
-          {strokes[highlightStroke] && (
-            <path
-              d={strokes[highlightStroke]}
-              fill="hsl(var(--tracing-color))"
-            />
-          )}
+          <g transform={`scale(1, -1) translate(0, -${viewBoxSize})`}>
+            {/* Base character in light grey */}
+            {strokes.map((stroke, i) => (
+              <path
+                key={`base-${i}`}
+                d={stroke}
+                fill="hsl(var(--muted-foreground) / 0.15)"
+              />
+            ))}
+            {/* Strokes up to the highlighted one */}
+            {strokes.slice(0, highlightStroke).map((stroke, i) => (
+               <path
+                key={`done-${i}`}
+                d={stroke}
+                fill="hsl(var(--foreground))"
+              />
+            ))}
+            {/* Highlighted stroke */}
+            {strokes[highlightStroke] && (
+              <path
+                d={strokes[highlightStroke]}
+                fill="hsl(var(--tracing-color))"
+              />
+            )}
+          </g>
         </svg>
       </div>
        <div className="h-6 w-full" /> {/* Placeholder for details */}
