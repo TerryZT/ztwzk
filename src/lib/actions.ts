@@ -2,59 +2,34 @@
 "use server";
 import type { CharacterDetails, StrokeSistine } from "./types";
 import { unstable_cache as cache } from "next/cache";
-
-// This function now calls an a public API to get real character details.
-const fetchCharacterDetails = async (character: string): Promise<CharacterDetails> => {
-  try {
-      const [strokesData, response] = await Promise.all([
-         getCharacterStrokeSVGs(character),
-         fetch(`https://www.moedict.tw/uni/${character}`)
-      ]);
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch character details from moedict');
-      }
-
-      const detailsFromApi = await response.json();
-
-      return {
-        character: character,
-        pinyin: detailsFromApi.heteronyms[0]?.pinyin ? [detailsFromApi.heteronyms[0].pinyin] : ["N/A"],
-        radical: detailsFromApi.radical || "N/A",
-        // The API does not provide structure, so we'll leave it as N/A
-        structure: "N/A", 
-        strokes: Array(strokesData.strokes.length).fill(""),
-      };
-  } catch (error) {
-      console.error(`Failed to fetch details for ${character}:`, error);
-      // Fallback to basic info if API fails
-      try {
-        const strokesData = await getCharacterStrokeSVGs(character);
-        return {
-          character: character,
-          pinyin: ["N/A"],
-          radical: "N/A",
-          structure: "N/A",
-          strokes: Array(strokesData.strokes.length).fill(""),
-        };
-      } catch (strokeError) {
-         console.error(`Failed to fetch even stroke data for ${character}:`, strokeError);
-         return {
-            character: character,
-            pinyin: ["N/A"],
-            radical: "N/A",
-            structure: "N/A",
-            strokes: [],
-         }
-      }
-  }
-};
+import { getDetailsForCharacter } from "@/ai/flows/character-details-flow";
 
 export const getCharacterDetails = cache(
   async (character: string): Promise<CharacterDetails> => {
     // Artificial delay to simulate network latency, can be removed.
     await new Promise(resolve => setTimeout(resolve, 100));
-    return fetchCharacterDetails(character);
+    
+    try {
+        const detailsFromAI = await getDetailsForCharacter(character);
+        const strokesData = await getCharacterStrokeSVGs(character);
+        return {
+            character: character,
+            pinyin: detailsFromAI.pinyin,
+            radical: detailsFromAI.radical,
+            structure: detailsFromAI.structure,
+            strokes: Array(strokesData.strokes.length).fill(""),
+        };
+    } catch(e) {
+        console.error(`Failed to fetch details for character ${character}`, e);
+        const strokesData = await getCharacterStrokeSVGs(character);
+        return {
+            character: character,
+            pinyin: ["N/A"],
+            radical: "N/A",
+            structure: "N/A",
+            strokes: Array(strokesData.strokes.length).fill(""),
+        }
+    }
   },
   ['character-details'],
   { revalidate: 3600 * 24 } // Cache for a day
