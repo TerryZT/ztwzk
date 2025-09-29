@@ -85,7 +85,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   
                   const strokePracticeGridsCount = Math.min(settings.gridCount, strokeCount);
                   const tracingPracticeGrids = settings.gridCount;
-                  const emptyPracticeGrids = settings.gridCount;
 
                   return (
                     <div key={char} className="space-y-4 border-b last:border-b-0 pb-6">
@@ -132,21 +131,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                             ))}
                             </div>
                         ))}
-                         {/* Empty Practice Row */}
-                         { settings.tracingRows < 5 &&
-                            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${emptyPracticeGrids}, minmax(0, 1fr))` }}>
-                                {[...Array(emptyPracticeGrids)].map((__, colIndex) => (
-                                    <CharacterGrid
-                                    key={colIndex}
-                                    char={char}
-                                    details={null}
-                                    gridType={settings.gridType}
-                                    showPinyin={false}
-                                    isTracing={false}
-                                    />
-                                ))}
-                            </div>
-                        }
                     </div>
                   )
               })}
