@@ -29,6 +29,9 @@ const prompt = ai.definePrompt({
   input: {schema: CharacterDetailsInputSchema },
   output: {schema: CharacterDetailsOutputSchema},
   prompt: `You are a Chinese lexicography expert. Provide the details for the character '{{{input}}}'.`,
+  config: {
+    model: 'googleai/gemini-2.5-flash',
+  }
 });
 
 const characterDetailsFlow = ai.defineFlow(
