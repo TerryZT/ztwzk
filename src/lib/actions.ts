@@ -2,26 +2,32 @@
 "use server";
 import type { CharacterDetails, StrokeSistine } from "./types";
 import { unstable_cache as cache } from "next/cache";
-import { getDetailsForCharacter } from "@/ai/flows/character-details-flow";
 
-// This function now calls an AI to get real character details.
+// This function now calls an a public API to get real character details.
 const fetchCharacterDetails = async (character: string): Promise<CharacterDetails> => {
   try {
-      const [strokesData, detailsFromAI] = await Promise.all([
+      const [strokesData, response] = await Promise.all([
          getCharacterStrokeSVGs(character),
-         getDetailsForCharacter(character)
+         fetch(`https://www.moedict.tw/uni/${character}`)
       ]);
       
+      if (!response.ok) {
+        throw new Error('Failed to fetch character details from moedict');
+      }
+
+      const detailsFromApi = await response.json();
+
       return {
         character: character,
-        pinyin: detailsFromAI.pinyin,
-        radical: detailsFromAI.radical,
-        structure: detailsFromAI.structure,
+        pinyin: detailsFromApi.heteronyms[0]?.pinyin ? [detailsFromApi.heteronyms[0].pinyin] : ["N/A"],
+        radical: detailsFromApi.radical || "N/A",
+        // The API does not provide structure, so we'll leave it as N/A
+        structure: "N/A", 
         strokes: Array(strokesData.strokes.length).fill(""),
       };
   } catch (error) {
       console.error(`Failed to fetch details for ${character}:`, error);
-      // Fallback to basic info if AI fails
+      // Fallback to basic info if API fails
       try {
         const strokesData = await getCharacterStrokeSVGs(character);
         return {
