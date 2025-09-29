@@ -10,6 +10,7 @@ interface CharacterGridProps {
   showPinyin: boolean;
   isTracing: boolean;
   isExample?: boolean;
+  className?: string;
 }
 
 const GridComponents = {
@@ -18,13 +19,12 @@ const GridComponents = {
   "hui-gong-ge": HuiGongGe,
 };
 
-export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, isExample = false }: CharacterGridProps) {
+export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, isExample = false, className }: CharacterGridProps) {
   const GridPattern = GridComponents[gridType];
-  const showInfo = details && !isExample;
 
   return (
-    <div className="flex flex-col items-center">
-      <div className={cn("text-center text-sm text-muted-foreground h-6", isExample && "invisible")}>
+    <div className={cn("flex flex-col items-center", className)}>
+      <div className={cn("text-center text-sm text-muted-foreground h-6", (isExample || !showPinyin) && "invisible")}>
         {showPinyin && details?.pinyin.join(" ")}
       </div>
       <div className={cn(
@@ -36,7 +36,7 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
           className={cn(
             "absolute inset-0 flex items-center justify-center font-serif",
             isExample ? "text-8xl" : "text-7xl sm:text-8xl",
-            isTracing ? "text-[hsl(var(--tracing-color))] opacity-70 tracing-char" : "",
+            isTracing ? "text-gray-300" : "",
             !isTracing && !isExample ? "text-transparent" : "",
             isExample ? "text-black" : ""
           )}
@@ -44,23 +44,8 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
           {char}
         </span>
       </div>
-       <div className={cn("w-full pt-1 px-1 flex text-xs text-muted-foreground", showInfo ? "h-20" : "h-0 invisible")}>
-        {showInfo && (
-            <>
-            <div className="flex-1 space-y-1">
-                <p>结构: {details?.structure || '...'}</p>
-                <p>部首: {details?.radical || '...'}</p>
-            </div>
-            <div className="flex-1 space-y-1">
-                <p>笔画: {details?.strokes.length || '...'}</p>
-                <div className="grid grid-cols-4 gap-0.5">
-                    {details?.strokes.slice(0, 8).map((_, i) => (
-                        <div key={i} className="w-2.5 h-2.5 bg-muted rounded-sm" />
-                    ))}
-                </div>
-            </div>
-            </>
-        )}
+       <div className={cn("w-full pt-1 px-1 flex text-xs text-muted-foreground", !details && "invisible", isExample ? "h-0" : "h-6")}>
+        {/* Intentionally empty for spacing */}
       </div>
     </div>
   );

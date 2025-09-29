@@ -14,9 +14,10 @@ export interface CharacterDetails {
   pinyin: string[];
   radical: string;
   structure: string;
-  strokes: string[]; // URLs to stroke images/SVGs or SVG data
+  strokes: string[]; // This is now mainly for count
 }
 
 export interface StrokeSistine {
     strokes: string[];
+    medians: number[][][];
 }

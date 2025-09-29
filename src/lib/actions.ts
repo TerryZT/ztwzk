@@ -48,12 +48,13 @@ const fetchCharacterDetails = async (character: string): Promise<CharacterDetail
         strokes: Array(6).fill(""),
       };
     default:
+       const strokes = (await getCharacterStrokeSVGs(character)).strokes;
       return {
         character: character,
-        pinyin: ["pīn", "yīn"],
-        radical: "？",
-        structure: "未知",
-        strokes: [],
+        pinyin: ["..."],
+        radical: "...",
+        structure: "...",
+        strokes: Array(strokes.length).fill(""),
       };
   }
 };
@@ -69,25 +70,28 @@ export const getCharacterDetails = cache(
 );
 
 
-const fetchCharacterStrokeSVGs = async (character: string): Promise<StrokeSistine> => {
+const fetchCharacterStrokeData = async (character: string): Promise<StrokeSistine> => {
   try {
     const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${character}.json`);
     if (!response.ok) {
-      return { strokes: [] };
+       return { strokes: [], medians: [] };
     }
     const data = await response.json();
-    return { strokes: data.strokes as string[] };
+    return { 
+        strokes: data.strokes as string[],
+        medians: data.medians as number[][][]
+    };
   } catch (error) {
     console.error("Failed to fetch character stroke data:", error);
-    return { strokes: [] };
+    return { strokes: [], medians: [] };
   }
 };
 
 
 export const getCharacterStrokeSVGs = cache(
   async (character: string): Promise<StrokeSistine> => {
-    return fetchCharacterStrokeSVGs(character);
+    return fetchCharacterStrokeData(character);
   },
-  ['character-strokes'],
+  ['character-strokes-data'],
   { revalidate: 3600 * 24 } // Cache for a day
 );
