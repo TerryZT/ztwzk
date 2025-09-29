@@ -1,5 +1,6 @@
+
 "use server";
-import type { CharacterDetails } from "./types";
+import type { CharacterDetails, StrokeSistine } from "./types";
 import { unstable_cache as cache } from "next/cache";
 
 // This is a mock function. In a real scenario, this would call an API or an AI flow.
@@ -64,5 +65,29 @@ export const getCharacterDetails = cache(
     return fetchCharacterDetails(character);
   },
   ['character-details'],
+  { revalidate: 3600 * 24 } // Cache for a day
+);
+
+
+const fetchCharacterStrokeSVGs = async (character: string): Promise<StrokeSistine> => {
+  try {
+    const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${character}.json`);
+    if (!response.ok) {
+      return { strokes: [] };
+    }
+    const data = await response.json();
+    return { strokes: data.strokes as string[] };
+  } catch (error) {
+    console.error("Failed to fetch character stroke data:", error);
+    return { strokes: [] };
+  }
+};
+
+
+export const getCharacterStrokeSVGs = cache(
+  async (character: string): Promise<StrokeSistine> => {
+    return fetchCharacterStrokeSVGs(character);
+  },
+  ['character-strokes'],
   { revalidate: 3600 * 24 } // Cache for a day
 );

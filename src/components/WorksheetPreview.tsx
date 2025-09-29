@@ -1,14 +1,18 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { CharacterGrid } from "./CharacterGrid";
-import { getCharacterDetails } from "@/lib/actions";
-import type { Settings, CharacterDetails } from "@/lib/types";
+import { getCharacterDetails, getCharacterStrokeSVGs } from "@/lib/actions";
+import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2 } from "lucide-react";
+import { CharacterInfo } from "./CharacterInfo";
+import { StrokeGrid } from "./StrokeGrid";
 
 export function WorksheetPreview({ settings }: { settings: Settings }) {
   const [characterDetailsMap, setCharacterDetailsMap] = useState(new Map<string, CharacterDetails>());
+  const [characterStrokesMap, setCharacterStrokesMap] = useState(new Map<string, StrokeSistine>());
   const [isLoading, setIsLoading] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
 
@@ -21,23 +25,28 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     const fetchDetails = async () => {
       if(uniqueChars.length === 0) {
         setCharacterDetailsMap(new Map());
+        setCharacterStrokesMap(new Map());
         return;
       };
       
       setIsLoading(true);
-      const newMap = new Map(characterDetailsMap);
+      const newDetailsMap = new Map(characterDetailsMap);
+      const newStrokesMap = new Map(characterStrokesMap);
       let needsUpdate = false;
       
       for (const char of uniqueChars) {
-        if (!newMap.has(char)) {
+        if (!newDetailsMap.has(char)) {
           needsUpdate = true;
           const details = await getCharacterDetails(char);
-          newMap.set(char, details);
+          const strokes = await getCharacterStrokeSVGs(char);
+          newDetailsMap.set(char, details);
+          newStrokesMap.set(char, strokes);
         }
       }
 
       if(needsUpdate) {
-          setCharacterDetailsMap(newMap);
+          setCharacterDetailsMap(newDetailsMap);
+          setCharacterStrokesMap(newStrokesMap);
       }
       setIsLoading(false);
     };
@@ -54,7 +63,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }, 100);
   };
   
-  const totalRows = settings.tracingRows + 1; // 1 extra row for empty practice
+  const totalPracticeRows = settings.tracingRows + 1; // 1 extra row for empty practice
 
   return (
     <div className="w-full">
@@ -69,25 +78,70 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       <div id="printable-area" className="printable-area">
         <div className="w-full bg-background shadow-lg rounded-md border p-4 sm:p-8 worksheet-page">
            {uniqueChars.length > 0 ? (
-            <div className="space-y-4">
-              {uniqueChars.map(char => (
-                <div key={char} className="space-y-2">
-                  {[...Array(totalRows)].map((_, rowIndex) => (
-                    <div key={rowIndex} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${settings.gridCount}, minmax(0, 1fr))` }}>
-                      {[...Array(settings.gridCount)].map((__, colIndex) => (
-                        <CharacterGrid
-                          key={colIndex}
-                          char={char}
-                          details={characterDetailsMap.get(char) || null}
-                          gridType={settings.gridType}
-                          showPinyin={settings.showPinyin}
-                          isTracing={rowIndex < settings.tracingRows}
-                        />
-                      ))}
+            <div className="space-y-8">
+              {uniqueChars.map(char => {
+                  const details = characterDetailsMap.get(char) || null;
+                  const strokes = characterStrokesMap.get(char)?.strokes || [];
+                  const strokeCount = details?.strokes.length || 0;
+                  const gridsForStrokes = Math.min(settings.gridCount - 1, strokeCount);
+                  
+                  return (
+                    <div key={char} className="space-y-2 border-b last:border-b-0 pb-6">
+                        {/* Header Row */}
+                        <div className="flex items-start gap-4">
+                            <CharacterGrid
+                                char={char}
+                                details={details}
+                                gridType={settings.gridType}
+                                showPinyin={settings.showPinyin}
+                                isTracing={false}
+                                isExample={true}
+                            />
+                            {details && <CharacterInfo details={details} />}
+                        </div>
+
+                        {/* Stroke Order Row */}
+                        {strokes.length > 0 && (
+                             <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${settings.gridCount}, minmax(0, 1fr))` }}>
+                                {[...Array(settings.gridCount)].map((_, colIndex) => {
+                                    if (colIndex < gridsForStrokes) {
+                                        return (
+                                            <StrokeGrid
+                                                key={colIndex}
+                                                svgData={strokes[colIndex]}
+                                                gridType={settings.gridType}
+                                                strokeNumber={colIndex + 1}
+                                            />
+                                        );
+                                    }
+                                     if (colIndex === gridsForStrokes && strokeCount > gridsForStrokes) {
+                                         return (
+                                             <div key={colIndex} className="flex items-center justify-center text-muted-foreground h-full">...</div>
+                                         );
+                                     }
+                                    return <div key={colIndex} />; // Empty placeholder
+                                })}
+                            </div>
+                        )}
+
+                        {/* Practice Rows */}
+                        {[...Array(totalPracticeRows)].map((_, rowIndex) => (
+                            <div key={rowIndex} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${settings.gridCount}, minmax(0, 1fr))` }}>
+                            {[...Array(settings.gridCount)].map((__, colIndex) => (
+                                <CharacterGrid
+                                key={colIndex}
+                                char={char}
+                                details={null}
+                                gridType={settings.gridType}
+                                showPinyin={false}
+                                isTracing={rowIndex < settings.tracingRows}
+                                />
+                            ))}
+                            </div>
+                        ))}
                     </div>
-                  ))}
-                </div>
-              ))}
+                  )
+              })}
             </div>
           ) : (
             <div className="flex items-center justify-center h-96 text-muted-foreground">
@@ -99,3 +153,4 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     </div>
   );
 }
+
