@@ -6,7 +6,6 @@ import { TianZiGe, MiZiGe, HuiGongGe } from "./GridPatterns";
 
 interface TracingCharacterGridProps {
   strokes: string[];
-  medians: number[][][];
   gridType: GridType;
   highlightStroke: number;
 }
@@ -39,9 +38,9 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: Tra
                   ? "hsl(var(--tracing-color))"
                   : i < highlightStroke
                   ? "hsl(var(--foreground))"
-                  : "hsl(var(--muted-foreground))"
+                  : "transparent"
               }
-              fillOpacity={i > highlightStroke ? 0.3 : 1}
+              fillOpacity={1}
             />
           ))}
         </svg>

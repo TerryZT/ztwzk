@@ -6,7 +6,6 @@ import { CharacterGrid } from "./CharacterGrid";
 import { getCharacterDetails, getCharacterStrokeSVGs } from "@/lib/actions";
 import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2 } from "lucide-react";
-import { CharacterInfo } from "./CharacterInfo";
 import { TracingCharacterGrid } from "./TracingCharacterGrid";
 
 export function WorksheetPreview({ settings }: { settings: Settings }) {
@@ -75,53 +74,58 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       <div id="printable-area" className="printable-area">
         <div className="w-full bg-background shadow-lg rounded-md border p-4 sm:p-8 worksheet-page">
            {uniqueChars.length > 0 ? (
-            <div className="space-y-8">
+            <div className="space-y-4">
               {uniqueChars.map(char => {
                   const details = characterDetailsMap.get(char) || null;
                   const strokesData = characterStrokesMap.get(char);
                   const strokes = strokesData?.strokes || [];
                   const medians = strokesData?.medians || [];
                   const strokeCount = strokes.length;
+                  const gridsPerRow = settings.gridCount;
                   
-                  const strokePracticeGridsCount = Math.min(settings.gridCount, strokeCount);
-                  const tracingPracticeGrids = settings.gridCount;
-
                   return (
-                    <div key={char} className="space-y-4 border-b last:border-b-0 pb-6">
-                        {/* Header & Details */}
-                        <div className="flex items-center gap-4">
+                    <div key={char} className="space-y-2 border-b last:border-b-0 pb-4">
+                        {/* Header Row: Example + Stroke Practice + Tracing */}
+                        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
                            <CharacterGrid
                                 char={char}
                                 details={details}
                                 gridType={settings.gridType}
-                                showPinyin={false}
+                                showPinyin={settings.showPinyin}
                                 isTracing={false}
                                 isExample={true}
+                                className="col-span-2"
                             />
-                            {details && <CharacterInfo details={details} />}
+                            
+                            {/* Stroke by stroke practice */}
+                            {[...Array(strokeCount)].map((_, index) => (
+                                <TracingCharacterGrid
+                                    key={`stroke-${index}`}
+                                    strokes={strokes}
+                                    gridType={settings.gridType}
+                                    highlightStroke={index}
+                                />
+                            ))}
+
+                            {/* Filler tracing grids in the first row */}
+                             {[...Array(Math.max(0, gridsPerRow - 2 - strokeCount))].map((_, index) => (
+                                <CharacterGrid
+                                    key={`filler-${index}`}
+                                    char={char}
+                                    details={null}
+                                    gridType={settings.gridType}
+                                    showPinyin={false}
+                                    isTracing={true}
+                                />
+                            ))}
                         </div>
-
-                        {/* Stroke Practice Row */}
-                        {strokeCount > 0 &&
-                          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${settings.gridCount}, minmax(0, 1fr))` }}>
-                              {[...Array(strokePracticeGridsCount)].map((_, index) => (
-                                  <TracingCharacterGrid
-                                      key={index}
-                                      strokes={strokes}
-                                      medians={medians}
-                                      gridType={settings.gridType}
-                                      highlightStroke={index}
-                                  />
-                              ))}
-                          </div>
-                        }
-
+                        
                         {/* Full Tracing Practice Rows */}
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
-                            <div key={rowIndex} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tracingPracticeGrids}, minmax(0, 1fr))` }}>
-                            {[...Array(tracingPracticeGrids)].map((__, colIndex) => (
+                            <div key={`tracing-row-${rowIndex}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                            {[...Array(gridsPerRow)].map((__, colIndex) => (
                                 <CharacterGrid
-                                    key={colIndex}
+                                    key={`tracing-cell-${rowIndex}-${colIndex}`}
                                     char={char}
                                     details={null}
                                     gridType={settings.gridType}
