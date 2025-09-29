@@ -2,79 +2,52 @@
 "use server";
 import type { CharacterDetails, StrokeSistine } from "./types";
 import { unstable_cache as cache } from "next/cache";
+import { getDetailsForCharacter } from "@/ai/flows/character-details-flow";
 
-// This is a mock function. In a real scenario, this would call an AI or an API.
+// This function now calls an AI to get real character details.
 const fetchCharacterDetails = async (character: string): Promise<CharacterDetails> => {
   try {
-      const strokesData = await getCharacterStrokeSVGs(character);
-      const strokes = strokesData.strokes;
-      // Mock data based on character to simulate a real API
-      switch (character) {
-        case "王":
-          return {
-            character: "王",
-            pinyin: ["wáng"],
-            radical: "玉",
-            structure: "单一结构",
-            strokes: Array(4).fill(""),
-          };
-        case "小":
-          return {
-            character: "小",
-            pinyin: ["xiǎo"],
-            radical: "小",
-            structure: "单一结构",
-            strokes: Array(3).fill(""),
-          };
-        case "明":
-          return {
-            character: "明",
-            pinyin: ["míng"],
-            radical: "日",
-            structure: "左右结构",
-            strokes: Array(8).fill(""),
-          };
-         case "汉":
-          return {
-            character: "汉",
-            pinyin: ["hàn"],
-            radical: "氵",
-            structure: "左右结构",
-            strokes: Array(5).fill(""),
-          };
-        case "字":
-          return {
-            character: "字",
-            pinyin: ["zì"],
-            radical: "子",
-            structure: "上下结构",
-            strokes: Array(6).fill(""),
-          };
-        default:
-          return {
-            character: character,
-            pinyin: ["..."],
-            radical: "...",
-            structure: "...",
-            strokes: Array(strokes.length).fill(""),
-          };
-      }
-  } catch (error) {
-      console.error(`Failed to fetch details for ${character}:`, error);
+      const [strokesData, detailsFromAI] = await Promise.all([
+         getCharacterStrokeSVGs(character),
+         getDetailsForCharacter(character)
+      ]);
+      
       return {
         character: character,
-        pinyin: ["N/A"],
-        radical: "N/A",
-        structure: "N/A",
-        strokes: [],
+        pinyin: detailsFromAI.pinyin,
+        radical: detailsFromAI.radical,
+        structure: detailsFromAI.structure,
+        strokes: Array(strokesData.strokes.length).fill(""),
       };
+  } catch (error) {
+      console.error(`Failed to fetch details for ${character}:`, error);
+      // Fallback to basic info if AI fails
+      try {
+        const strokesData = await getCharacterStrokeSVGs(character);
+        return {
+          character: character,
+          pinyin: ["N/A"],
+          radical: "N/A",
+          structure: "N/A",
+          strokes: Array(strokesData.strokes.length).fill(""),
+        };
+      } catch (strokeError) {
+         console.error(`Failed to fetch even stroke data for ${character}:`, strokeError);
+         return {
+            character: character,
+            pinyin: ["N/A"],
+            radical: "N/A",
+            structure: "N/A",
+            strokes: [],
+         }
+      }
   }
 };
 
 export const getCharacterDetails = cache(
   async (character: string): Promise<CharacterDetails> => {
-    // Artificial delay to simulate network latency
-    await new Promise(resolve => setTimeout(resolve, 300));
+    // Artificial delay to simulate network latency, can be removed.
+    await new Promise(resolve => setTimeout(resolve, 100));
     return fetchCharacterDetails(character);
   },
   ['character-details'],
@@ -109,3 +82,4 @@ export const getCharacterStrokeSVGs = cache(
   ['character-strokes-data'],
   { revalidate: 3600 * 24 } // Cache for a day
 );
+
