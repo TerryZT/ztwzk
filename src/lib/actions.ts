@@ -19,6 +19,7 @@ export const getCharacterDetails = cache(
         };
     } catch(e) {
         console.error(`Failed to fetch details for character ${character}`, e);
+        // Return a default object on failure to avoid crashing the app
         return {
             character: character,
             pinyin: ["N/A"],
