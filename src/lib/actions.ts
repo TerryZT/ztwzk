@@ -11,23 +11,19 @@ export const getCharacterDetails = cache(
     
     try {
         const detailsFromAI = await getDetailsForCharacter(character);
-        const strokesData = await getCharacterStrokeSVGs(character);
         return {
             character: character,
             pinyin: detailsFromAI.pinyin,
             radical: detailsFromAI.radical,
             structure: detailsFromAI.structure,
-            strokes: Array(strokesData.strokes.length).fill(""),
         };
     } catch(e) {
         console.error(`Failed to fetch details for character ${character}`, e);
-        const strokesData = await getCharacterStrokeSVGs(character);
         return {
             character: character,
             pinyin: ["N/A"],
             radical: "N/A",
             structure: "N/A",
-            strokes: Array(strokesData.strokes.length).fill(""),
         }
     }
   },

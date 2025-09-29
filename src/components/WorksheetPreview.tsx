@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -34,12 +35,15 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       let needsUpdate = false;
       
       for (const char of uniqueChars) {
-        if (!newDetailsMap.has(char) || !newStrokesMap.has(char)) {
+        if (!newDetailsMap.has(char)) {
           needsUpdate = true;
           const details = await getCharacterDetails(char);
-          const strokes = await getCharacterStrokeSVGs(char);
           if (details) newDetailsMap.set(char, details);
-          if (strokes) newStrokesMap.set(char, strokes);
+        }
+        if (!newStrokesMap.has(char)) {
+            needsUpdate = true;
+            const strokes = await getCharacterStrokeSVGs(char);
+            if (strokes) newStrokesMap.set(char, strokes);
         }
       }
 
@@ -95,7 +99,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 isExample={true}
                                 className="w-32 h-32 flex-shrink-0"
                             />
-                            {details && <CharacterInfo details={details} />}
+                            {details && <CharacterInfo details={details} strokeCount={strokeCount} />}
                         </div>
                         
                         {/* Header Row: Stroke and Tracing Practice */}

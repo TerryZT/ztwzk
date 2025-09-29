@@ -4,9 +4,10 @@ import { Badge } from "./ui/badge";
 
 interface CharacterInfoProps {
   details: CharacterDetails;
+  strokeCount: number;
 }
 
-export function CharacterInfo({ details }: CharacterInfoProps) {
+export function CharacterInfo({ details, strokeCount }: CharacterInfoProps) {
   return (
     <div className="flex-1 flex flex-wrap items-center gap-x-6 gap-y-2 pt-8 text-lg">
       <div className="flex items-center gap-2">
@@ -23,7 +24,7 @@ export function CharacterInfo({ details }: CharacterInfoProps) {
       </div>
       <div className="flex items-center gap-2">
         <span className="text-muted-foreground">笔画:</span>
-        <span className="font-semibold">{details.strokes.length}</span>
+        <span className="font-semibold">{strokeCount}</span>
       </div>
     </div>
   );

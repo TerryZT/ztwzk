@@ -14,7 +14,6 @@ export interface CharacterDetails {
   pinyin: string[];
   radical: string;
   structure: string;
-  strokes: string[]; // This is now mainly for count
 }
 
 export interface StrokeSistine {
