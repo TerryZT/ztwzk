@@ -2,50 +2,42 @@
 
 import type { CharacterDetails, StrokeSistine } from './types';
 import { unstable_cache as cache } from 'next/cache';
+import cnchar from 'cnchar';
+import 'cnchar-radical';
 
-const getCharacterDetailsFromApi = cache(
-  async (character: string): Promise<CharacterDetails> => {
-    if (!/^[\u4e00-\u9fa5]$/.test(character)) {
-      return {
-        character,
-        pinyin: ['N/A'],
-        radical: 'N/A',
-        structure: 'N/A',
-      };
-    }
-    try {
-      // Using moedict.tw's public API
-      const response = await fetch(`https://www.moedict.tw/p/${character}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch character details from moedict API');
-      }
-      const data = await response.json();
-      
-      const pinyin = data.h?.[0]?.p?.split(' ') ?? ['N/A'];
-      const radical = data.r ?? 'N/A';
-      
-      // Structure is not directly available, so we will mark it as N/A
-      const structure = 'N/A';
+// Using cnchar library to get character details locally and reliably.
+const getCharacterDetailsFromCnchar = (character: string): CharacterDetails => {
+  if (!/^[\u4e00-\u9fa5]$/.test(character)) {
+    return {
+      character,
+      pinyin: ['N/A'],
+      radical: 'N/A',
+      structure: 'N/A',
+    };
+  }
+  try {
+    const pinyin = cnchar.spell(character, 'tone', 'array') || ['N/A'];
+    const radicalInfo = cnchar.radical(character);
+    
+    const radical = radicalInfo[0]?.radical || 'N/A';
+    const structure = radicalInfo[0]?.struct || 'N/A';
 
-      return {
-        character,
-        pinyin,
-        radical,
-        structure,
-      };
-    } catch (error) {
-      console.error(`Failed to get details for character "${character}":`, error);
-      return {
-        character,
-        pinyin: ['N/A'],
-        radical: 'N/A',
-        structure: 'N/A',
-      };
-    }
-  },
-  ['character-details-from-api'],
-  { revalidate: 3600 * 24 } // Cache for a day
-);
+    return {
+      character,
+      pinyin,
+      radical,
+      structure,
+    };
+  } catch (error) {
+    console.error(`Failed to get details for character "${character}" using cnchar:`, error);
+    return {
+      character,
+      pinyin: ['N/A'],
+      radical: 'N/A',
+      structure: 'N/A',
+    };
+  }
+};
 
 
 export const getCharacterStrokeSVGs = cache(
@@ -77,8 +69,12 @@ export const getCharacterStrokeSVGs = cache(
 );
 
 export const getCharacterData = async (character: string) => {
+  // Stroke data is fetched from a CDN and cached.
   const strokesData = await getCharacterStrokeSVGs(character);
-  const details = await getCharacterDetailsFromApi(character);
+  
+  // Character details (pinyin, radical, structure) are fetched locally using cnchar.
+  // This is a synchronous operation, but the function is async to be a valid Server Action.
+  const details = getCharacterDetailsFromCnchar(character);
 
   return {
     details,
