@@ -17,14 +17,14 @@ export function SettingsPanel({ settings, setSettings }: SettingsPanelProps) {
   return (
     <Card className="w-full no-print">
       <CardHeader>
-        <CardTitle>练字帖设置</CardTitle>
+        <CardTitle>字帖设置</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-2">
           <Label htmlFor="name">姓名</Label>
           <Input
             id="name"
-            placeholder="输入汉字姓名"
+            placeholder="输入姓名"
             value={settings.name}
             onChange={(e) => setSettings({ ...settings, name: e.target.value.trim() })}
           />

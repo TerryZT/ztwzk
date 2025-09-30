@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -31,40 +30,41 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         setCharacterDataMap(new Map());
         return;
       }
-
-      const charsToFetch = uniqueChars.filter(char => !characterDataMap.has(char));
-      const currentChars = new Set(uniqueChars);
       
-      // Clear old data for characters no longer in the input
-      setCharacterDataMap(prevMap => {
-        const newMap = new Map(prevMap);
-        for (const key of newMap.keys()) {
-          if (!currentChars.has(key)) {
-            newMap.delete(key);
-          }
-        }
-        return newMap;
-      });
+      const newMap = new Map<string, CharacterData>();
+      const charsToFetch: string[] = [];
 
-      if (charsToFetch.length > 0) {
-        setIsLoading(true);
-        try {
-          const promises = charsToFetch.map(char => getCharacterData(char));
-          const results = await Promise.all(promises);
-
-          setCharacterDataMap(prevMap => {
-            const newMap = new Map(prevMap);
-            results.forEach((data, index) => {
-              newMap.set(charsToFetch[index], data);
-            });
-            return newMap;
-          });
-        } catch (error) {
-            console.error("Failed to fetch character data:", error);
-            // Optionally, handle the error state in the UI
-        } finally {
-            setIsLoading(false);
+      for (const char of uniqueChars) {
+        const existingData = characterDataMap.get(char);
+        if (existingData) {
+          newMap.set(char, existingData);
+        } else {
+          charsToFetch.push(char);
         }
+      }
+      
+      // If there's nothing new to fetch, but the list of unique characters has changed
+      // (e.g. a character was removed), we still need to update the map.
+      if (charsToFetch.length === 0) {
+         setCharacterDataMap(newMap);
+         return;
+      }
+      
+      setIsLoading(true);
+
+      try {
+        const results = await Promise.all(
+            charsToFetch.map(char => getCharacterData(char))
+        );
+
+        results.forEach((data, index) => {
+            newMap.set(charsToFetch[index], data);
+        });
+        setCharacterDataMap(newMap);
+      } catch (error) {
+          console.error("Failed to fetch character data:", error);
+      } finally {
+          setIsLoading(false);
       }
     };
 
@@ -120,7 +120,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     return rows;
   }
 
-  const allCharsLoaded = uniqueChars.every(char => characterDataMap.has(char));
+  const allCharsLoaded = uniqueChars.every(char => characterDataMap.has(char) && characterDataMap.get(char)?.details);
   
   return (
     <div className="w-full">
@@ -139,7 +139,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
                   // Render a placeholder or loader if data for this char is not yet available
-                  if (!data) {
+                  if (!data || !data.details) {
                     return (
                         <div key={`loading-${char}`} className="flex items-center justify-center h-48 border-b last:border-b-0 pb-4">
                             <Loader2 className="animate-spin text-muted-foreground" size={32} />
