@@ -32,18 +32,19 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       }
       
       const charsToFetch: string[] = [];
-      const newMap = new Map<string, CharacterData>();
+      const currentMap = new Map<string, CharacterData>();
 
       for (const char of uniqueChars) {
         if (characterDataMap.has(char)) {
-          newMap.set(char, characterDataMap.get(char)!);
+          currentMap.set(char, characterDataMap.get(char)!);
         } else {
           charsToFetch.push(char);
         }
       }
       
+      // If no new characters to fetch, just update the map to remove old ones
       if (charsToFetch.length === 0) {
-         setCharacterDataMap(newMap);
+         setCharacterDataMap(currentMap);
          return;
       }
       
@@ -55,9 +56,9 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
 
         results.forEach((data, index) => {
-            newMap.set(charsToFetch[index], data);
+            currentMap.set(charsToFetch[index], data);
         });
-        setCharacterDataMap(newMap);
+        setCharacterDataMap(currentMap);
       } catch (error) {
           console.error("Failed to fetch character data:", error);
       } finally {
@@ -83,24 +84,28 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     // Create a full stroke-by-stroke sequence for the character
     for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
         allStrokeGrids.push(
-            <TracingCharacterGrid
-              key={`stroke-${char}-${strokeIndex}`}
-              strokes={strokes}
-              gridType={settings.gridType}
-              highlightStroke={strokeIndex}
-            />
+            (repIndex: number) => (
+              <TracingCharacterGrid
+                key={`rep-${repIndex}-stroke-${char}-${strokeIndex}`}
+                strokes={strokes}
+                gridType={settings.gridType}
+                highlightStroke={strokeIndex}
+              />
+            )
         );
     }
     // Add one final complete character at the end of the sequence
     allStrokeGrids.push(
-        <CharacterGrid
-            key={`stroke-complete-${char}`}
-            char={char}
-            details={null}
-            gridType={settings.gridType}
-            showPinyin={false}
-            isTracing={false} // Render as a complete, non-tracing character
-        />
+        (repIndex: number) => (
+          <CharacterGrid
+              key={`rep-${repIndex}-stroke-complete-${char}`}
+              char={char}
+              details={null}
+              gridType={settings.gridType}
+              showPinyin={false}
+              isTracing={false} // Render as a complete, non-tracing character
+          />
+        )
     );
 
     const fullSequenceLength = strokeCount + 1;
@@ -109,7 +114,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     if (sequencesPerRow === 0) { // Not enough space for one sequence
         return (
              <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                {allStrokeGrids.slice(0, gridsPerRow)}
+                {allStrokeGrids.slice(0, gridsPerRow).map(gridFn => gridFn(0))}
              </div>
         )
     }
@@ -120,7 +125,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
 
     const totalGrids = [];
     for(let i = 0; i < repetitions; i++) {
-        totalGrids.push(...allStrokeGrids);
+        totalGrids.push(...allStrokeGrids.map(gridFn => gridFn(i)));
     }
     
     // Fill remaining grids in the last row
