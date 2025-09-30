@@ -43,8 +43,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         }
       }
       
-      // If there's nothing new to fetch, but the list of unique characters has changed
-      // (e.g. a character was removed), we still need to update the map.
       if (charsToFetch.length === 0) {
          setCharacterDataMap(newMap);
          return;
@@ -60,7 +58,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         results.forEach((data, index) => {
             newMap.set(charsToFetch[index], data);
         });
-        setCharacterDataMap(newMap);
+        setCharacterDataMap(prevMap => new Map([...Array.from(prevMap.entries()), ...Array.from(newMap.entries())]));
       } catch (error) {
           console.error("Failed to fetch character data:", error);
       } finally {
@@ -81,42 +79,78 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   };
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
-    const rows = [];
-    let strokeIndex = 0;
+    const allStrokeGrids = [];
 
-    while (strokeIndex < strokeCount) {
-      const rowGrids = [];
-      for (let i = 0; i < gridsPerRow; i++) {
-        if(strokeIndex < strokeCount) {
-          rowGrids.push(
+    // Create a full stroke-by-stroke sequence for the character
+    for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
+        allStrokeGrids.push(
             <TracingCharacterGrid
               key={`stroke-${char}-${strokeIndex}`}
               strokes={strokes}
               gridType={settings.gridType}
               highlightStroke={strokeIndex}
             />
-          );
-          strokeIndex++;
-        } else {
-           rowGrids.push(
-            <CharacterGrid
-              key={`tracing-fill-${char}-${i}`}
-              char={char}
-              details={null}
-              gridType={settings.gridType}
-              showPinyin={false}
-              isTracing={true}
-            />
-          );
-        }
-      }
+        );
+    }
+    // Add one final complete character at the end of the sequence
+    allStrokeGrids.push(
+        <CharacterGrid
+            key={`stroke-complete-${char}`}
+            char={char}
+            details={null}
+            gridType={settings.gridType}
+            showPinyin={false}
+            isTracing={false} // Render as a complete, non-tracing character
+        />
+    );
 
+    const fullSequenceLength = strokeCount + 1;
+    const sequencesPerRow = Math.floor(gridsPerRow / fullSequenceLength);
+
+    if (sequencesPerRow === 0) { // Not enough space for one sequence
+        return (
+             <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                {allStrokeGrids.slice(0, gridsPerRow)}
+             </div>
+        )
+    }
+
+    const rows = [];
+    let repetitions = sequencesPerRow > 0 ? Math.floor(gridsPerRow / (fullSequenceLength * sequencesPerRow)) * sequencesPerRow : 0;
+    repetitions = Math.max(1, repetitions); // Ensure at least one repetition if there's space
+
+    const totalGrids = [];
+    for(let i = 0; i < repetitions; i++) {
+        totalGrids.push(...allStrokeGrids);
+    }
+    
+    // Fill remaining grids in the last row
+    const remainingGrids = gridsPerRow - (totalGrids.length % gridsPerRow);
+    if (totalGrids.length % gridsPerRow !== 0) {
+        for (let i = 0; i < remainingGrids; i++) {
+            totalGrids.push(
+                <CharacterGrid
+                    key={`tracing-fill-${char}-${i}`}
+                    char={char}
+                    details={null}
+                    gridType={settings.gridType}
+                    showPinyin={false}
+                    isTracing={true}
+                />
+            );
+        }
+    }
+
+
+    for (let i = 0; i < totalGrids.length; i += gridsPerRow) {
+      const rowGrids = totalGrids.slice(i, i + gridsPerRow);
       rows.push(
-        <div key={`stroke-row-${char}-${rows.length}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+        <div key={`stroke-row-${char}-${i/gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
           {rowGrids}
         </div>
       );
     }
+
     return rows;
   }
 
