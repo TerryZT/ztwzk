@@ -31,13 +31,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         return;
       }
       
-      const newMap = new Map<string, CharacterData>();
       const charsToFetch: string[] = [];
+      const newMap = new Map<string, CharacterData>();
 
       for (const char of uniqueChars) {
-        const existingData = characterDataMap.get(char);
-        if (existingData) {
-          newMap.set(char, existingData);
+        if (characterDataMap.has(char)) {
+          newMap.set(char, characterDataMap.get(char)!);
         } else {
           charsToFetch.push(char);
         }
@@ -58,7 +57,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         results.forEach((data, index) => {
             newMap.set(charsToFetch[index], data);
         });
-        setCharacterDataMap(prevMap => new Map([...Array.from(prevMap.entries()), ...Array.from(newMap.entries())]));
+        setCharacterDataMap(newMap);
       } catch (error) {
           console.error("Failed to fetch character data:", error);
       } finally {
