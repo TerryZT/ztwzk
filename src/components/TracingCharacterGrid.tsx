@@ -19,7 +19,7 @@ const GridComponents = {
 export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
-  const yOffset = -128; // Adjustment to center the character vertically
+  const yOffset = -900; // Adjustment to center the character vertically
 
   return (
     <div className="flex flex-col items-center">
@@ -30,7 +30,7 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: Tra
           className="absolute inset-0 w-full h-full"
           viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
-          <g transform={`scale(1, -1) translate(0, -${viewBoxSize - yOffset})`}>
+          <g transform={`scale(1, -1) translate(0, ${yOffset})`}>
             {/* Base character in light grey */}
             {strokes.map((stroke, i) => (
               <path
