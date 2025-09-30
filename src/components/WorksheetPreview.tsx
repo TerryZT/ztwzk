@@ -32,8 +32,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         return;
       }
 
-      setIsLoading(true);
-      
+      const charsToFetch = uniqueChars.filter(char => !characterDataMap.has(char));
       const currentChars = new Set(uniqueChars);
       
       // Clear old data for characters no longer in the input
@@ -47,15 +46,26 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         return newMap;
       });
 
-      // Fetch data for new characters individually
-      for (const char of uniqueChars) {
-        if (!characterDataMap.has(char)) {
-          getCharacterData(char).then(data => {
-            setCharacterDataMap(prevMap => new Map(prevMap).set(char, data));
+      if (charsToFetch.length > 0) {
+        setIsLoading(true);
+        try {
+          const promises = charsToFetch.map(char => getCharacterData(char));
+          const results = await Promise.all(promises);
+
+          setCharacterDataMap(prevMap => {
+            const newMap = new Map(prevMap);
+            results.forEach((data, index) => {
+              newMap.set(charsToFetch[index], data);
+            });
+            return newMap;
           });
+        } catch (error) {
+            console.error("Failed to fetch character data:", error);
+            // Optionally, handle the error state in the UI
+        } finally {
+            setIsLoading(false);
         }
       }
-      setIsLoading(false);
     };
 
     fetchDetails();
@@ -117,8 +127,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       <div className="flex justify-between items-center mb-4 no-print">
         <h2 className="text-xl font-bold font-headline">预览</h2>
         <Button onClick={handlePrint} disabled={isLoading || isPrinting || !allCharsLoaded}>
-          {isLoading && !allCharsLoaded ? <Loader2 className="animate-spin" /> : <Printer />}
-          {isPrinting ? "准备打印..." : (isLoading && !allCharsLoaded ? "加载中..." : "打印或下载PDF")}
+          {isLoading ? <Loader2 className="animate-spin" /> : <Printer />}
+          {isPrinting ? "准备打印..." : (isLoading ? "加载中..." : "打印或下载PDF")}
         </Button>
       </div>
 
