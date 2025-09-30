@@ -33,19 +33,22 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       }
 
       setIsLoading(true);
+      
+      const currentChars = new Set(uniqueChars);
+      
       // Clear old data for characters no longer in the input
       setCharacterDataMap(prevMap => {
         const newMap = new Map(prevMap);
         for (const key of newMap.keys()) {
-          if (!uniqueChars.includes(key)) {
+          if (!currentChars.has(key)) {
             newMap.delete(key);
           }
         }
         return newMap;
       });
 
+      // Fetch data for new characters individually
       for (const char of uniqueChars) {
-        // Fetch only if not already in map
         if (!characterDataMap.has(char)) {
           getCharacterData(char).then(data => {
             setCharacterDataMap(prevMap => new Map(prevMap).set(char, data));
@@ -114,8 +117,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       <div className="flex justify-between items-center mb-4 no-print">
         <h2 className="text-xl font-bold font-headline">预览</h2>
         <Button onClick={handlePrint} disabled={isLoading || isPrinting || !allCharsLoaded}>
-          {isLoading || !allCharsLoaded ? <Loader2 className="animate-spin" /> : <Printer />}
-          {isPrinting ? "准备打印..." : (isLoading || !allCharsLoaded ? "加载中..." : "打印或下载PDF")}
+          {isLoading && !allCharsLoaded ? <Loader2 className="animate-spin" /> : <Printer />}
+          {isPrinting ? "准备打印..." : (isLoading && !allCharsLoaded ? "加载中..." : "打印或下载PDF")}
         </Button>
       </div>
 
@@ -153,7 +156,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                             {details && <CharacterInfo details={details} strokeCount={strokeCount} />}
                         </div>
                         
-                        {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
+                        {strokeCount > 0 && renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
                         {/* Full Tracing Practice Rows */}
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
