@@ -10,7 +10,6 @@ interface CharacterGridProps {
   showPinyin: boolean;
   isTracing: boolean;
   isExample?: boolean;
-  className?: string;
 }
 
 const GridComponents = {
@@ -19,11 +18,11 @@ const GridComponents = {
   "hui-gong-ge": HuiGongGe,
 };
 
-export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, isExample = false, className }: CharacterGridProps) {
+export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, isExample = false }: CharacterGridProps) {
   const GridPattern = GridComponents[gridType];
 
   return (
-    <div className={cn("flex flex-col items-center", className)}>
+    <div className={cn("flex flex-col items-center", isExample && 'w-32 h-32 flex-shrink-0' )}>
       <div className={cn("text-center text-sm text-muted-foreground h-6", (isExample || !showPinyin) && "invisible")}>
         {showPinyin && details?.pinyin.join(" ")}
       </div>
@@ -36,8 +35,7 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
           className={cn(
             "absolute inset-0 flex items-center justify-center font-serif",
             isExample ? "text-8xl" : "text-7xl sm:text-8xl",
-            isTracing ? "text-gray-300" : "",
-            isExample ? "text-black" : ""
+            isTracing && !isExample ? "text-gray-300" : "text-black"
           )}
         >
           {char}

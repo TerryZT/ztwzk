@@ -133,7 +133,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 showPinyin={settings.showPinyin}
                                 isTracing={false}
                                 isExample={true}
-                                className="w-32 h-32 flex-shrink-0"
                             />
                             {details && <CharacterInfo details={details} strokeCount={strokeCount} />}
                         </div>
