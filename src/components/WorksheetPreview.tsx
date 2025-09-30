@@ -27,24 +27,30 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
 
   useEffect(() => {
     const fetchDetails = async () => {
-      if(uniqueChars.length === 0) {
+      if (uniqueChars.length === 0) {
         setCharacterDataMap(new Map());
         return;
-      };
-      
-      setIsLoading(true);
-      const newCharacterDataMap = new Map<string, CharacterData>();
-      let needsUpdate = false;
-      
-      for (const char of uniqueChars) {
-        // Always fetch for simplicity, caching is handled by the action
-        const data = await getCharacterData(char);
-        newCharacterDataMap.set(char, data);
-        needsUpdate = true;
       }
 
-      if(needsUpdate) {
-          setCharacterDataMap(newCharacterDataMap);
+      setIsLoading(true);
+      // Clear old data for characters no longer in the input
+      setCharacterDataMap(prevMap => {
+        const newMap = new Map(prevMap);
+        for (const key of newMap.keys()) {
+          if (!uniqueChars.includes(key)) {
+            newMap.delete(key);
+          }
+        }
+        return newMap;
+      });
+
+      for (const char of uniqueChars) {
+        // Fetch only if not already in map
+        if (!characterDataMap.has(char)) {
+          getCharacterData(char).then(data => {
+            setCharacterDataMap(prevMap => new Map(prevMap).set(char, data));
+          });
+        }
       }
       setIsLoading(false);
     };
@@ -100,14 +106,16 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }
     return rows;
   }
+
+  const allCharsLoaded = uniqueChars.every(char => characterDataMap.has(char));
   
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-4 no-print">
         <h2 className="text-xl font-bold font-headline">预览</h2>
-        <Button onClick={handlePrint} disabled={isLoading || isPrinting}>
-          {isLoading ? <Loader2 className="animate-spin" /> : <Printer />}
-          {isPrinting ? "准备打印..." : (isLoading ? "加载中..." : "打印或下载PDF")}
+        <Button onClick={handlePrint} disabled={isLoading || isPrinting || !allCharsLoaded}>
+          {isLoading || !allCharsLoaded ? <Loader2 className="animate-spin" /> : <Printer />}
+          {isPrinting ? "准备打印..." : (isLoading || !allCharsLoaded ? "加载中..." : "打印或下载PDF")}
         </Button>
       </div>
 
@@ -117,7 +125,15 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             <div className="space-y-4">
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
-                  if (!data) return null; // Wait for data to be loaded
+                  // Render a placeholder or loader if data for this char is not yet available
+                  if (!data) {
+                    return (
+                        <div key={`loading-${char}`} className="flex items-center justify-center h-48 border-b last:border-b-0 pb-4">
+                            <Loader2 className="animate-spin text-muted-foreground" size={32} />
+                        </div>
+                    )
+                  }
+                  
                   const { details, strokesData } = data;
                   const strokes = strokesData?.strokes || [];
                   const strokeCount = strokes.length;
