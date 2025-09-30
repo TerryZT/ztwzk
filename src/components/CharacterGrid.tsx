@@ -43,9 +43,6 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
           {char}
         </span>
       </div>
-       <div className={cn("w-full pt-1 px-1 flex text-xs text-muted-foreground", !details && "invisible", isExample ? "h-0" : "h-6")}>
-        {/* Intentionally empty for spacing */}
-      </div>
     </div>
   );
 }
