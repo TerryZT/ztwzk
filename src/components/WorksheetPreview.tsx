@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -8,7 +9,6 @@ import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2 } from "lucide-react";
 import { TracingCharacterGrid } from "./TracingCharacterGrid";
 import { CharacterInfo } from "./CharacterInfo";
-import { cn } from "@/lib/utils";
 
 type CharacterData = {
     details: CharacterDetails;
@@ -70,11 +70,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0 || settings.tracingRows < 1) return null;
   
-    // A "practice unit" is one full sequence of stroke practice.
-    // It may span multiple rows if strokeCount > gridsPerRow.
+    // 1. Create a "practice unit" - a full sequence of stroke practice that may span multiple rows.
     const practiceUnitSequence: React.ReactNode[] = [];
-  
-    // 1. Create the stroke-by-stroke grids for one full practice sequence.
     for (let i = 0; i < strokeCount; i++) {
       practiceUnitSequence.push(
         <TracingCharacterGrid
@@ -104,19 +101,21 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       }
     }
   
-    // 3. Repeat the entire practice unit to fill the available space.
-    const totalGridsInUnit = practiceUnitSequence.length;
-    const totalAvailableGrids = settings.tracingRows * gridsPerRow;
-    const repeatCount = Math.floor(totalAvailableGrids / totalGridsInUnit);
+    const unitRowCount = Math.ceil(practiceUnitSequence.length / gridsPerRow);
+    const totalPracticeRows = settings.tracingRows;
+    const repeatCount = Math.floor(totalPracticeRows / unitRowCount);
     
-    if (repeatCount === 0) return null; // Not enough space for even one full sequence.
+    if (repeatCount === 0) return null;
 
     const allGrids: React.ReactNode[] = [];
     for (let i = 0; i < repeatCount; i++) {
-      allGrids.push(...practiceUnitSequence.map((grid, index) => React.cloneElement(grid as React.ReactElement, { key: `${(grid as React.ReactElement).key}-rep-${i}` })));
+      // Add a unique key prefix for each repetition
+      allGrids.push(...practiceUnitSequence.map((grid, index) => 
+        React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${(grid as React.ReactElement).key}` })
+      ));
     }
   
-    // 4. Slice the grids into rows.
+    // 4. Slice all grids into rows for final rendering.
     const rows: React.ReactNode[] = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
       const rowGrids = allGrids.slice(i, i + gridsPerRow);
@@ -184,24 +183,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                         
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
-                        {[...Array(settings.tracingRows)].map((_, rowIndex) => (
-                            <div 
-                              key={`tracing-row-${char}-${rowIndex}`} 
-                              className="grid w-full gap-2"
-                              style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}
-                            >
-                            {[...Array(gridsPerRow)].map((__, colIndex) => (
-                                <CharacterGrid
-                                    key={`tracing-cell-${char}-${rowIndex}-${colIndex}`}
-                                    char={char}
-                                    details={null}
-                                    gridType={settings.gridType}
-                                    showPinyin={false}
-                                    isTracing={true}
-                                />
-                            ))}
-                            </div>
-                        ))}
                     </div>
                   )
               })}
