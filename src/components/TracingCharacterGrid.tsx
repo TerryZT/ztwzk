@@ -3,6 +3,7 @@
 
 import type { GridType } from "@/lib/types";
 import { TianZiGe, MiZiGe, HuiGongGe } from "./GridPatterns";
+import { cn } from "@/lib/utils";
 
 interface TracingCharacterGridProps {
   strokes: string[];
@@ -24,7 +25,9 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: Tra
   return (
     <div className="flex flex-col items-center">
       <div className="h-6" /> {/* Placeholder for pinyin */}
-      <div className="relative w-24 h-24 sm:w-28 sm:h-28 border-2 border-muted-foreground/50 bg-background">
+      <div className={cn(
+          "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
+        )}>
         <GridPattern className="absolute inset-0 w-full h-full" />
         <svg
           className="absolute inset-0 w-full h-full"

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -8,6 +9,7 @@ import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2 } from "lucide-react";
 import { TracingCharacterGrid } from "./TracingCharacterGrid";
 import { CharacterInfo } from "./CharacterInfo";
+import { cn } from "@/lib/utils";
 
 type CharacterData = {
     details: CharacterDetails;
@@ -68,48 +70,30 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0) return null;
-  
-    // 1. Create a single, complete practice sequence (block).
-    const singlePracticeBlock = [];
+
+    // A "block" is one full sequence of stroke practice + fillers.
+    const practiceBlock: React.ReactNode[] = [];
+
+    // Add stroke-by-stroke grids
     for (let i = 0; i < strokeCount; i++) {
-      singlePracticeBlock.push(
-        <TracingCharacterGrid
-          key={`stroke-${char}-${i}`}
-          strokes={strokes}
-          gridType={settings.gridType}
-          highlightStroke={i}
-        />
-      );
-    }
-  
-    // Add filler grids to complete the last row of the block.
-    const remainder = strokeCount % gridsPerRow;
-    if (remainder > 0) {
-      const fillerCount = gridsPerRow - remainder;
-      for (let i = 0; i < fillerCount; i++) {
-        singlePracticeBlock.push(
-          <CharacterGrid
-            key={`fill-block-${char}-${i}`}
-            char={char}
-            details={null}
-            gridType={settings.gridType}
-            showPinyin={false}
-            isTracing={true}
-          />
+        practiceBlock.push(
+            <TracingCharacterGrid
+                key={`stroke-${char}-${i}`}
+                strokes={strokes}
+                gridType={settings.gridType}
+                highlightStroke={i}
+            />
         );
-      }
     }
     
-    // If strokeCount is a multiple of gridsPerRow, the block is already full.
-    // If strokeCount fits in one row, add fillers to that row.
-    if (strokeCount <= gridsPerRow && remainder !== 0) {
-        const singleRowFillerCount = gridsPerRow - strokeCount;
-        // This clears the previous fillers and adds the correct amount for a single row.
-        singlePracticeBlock.splice(strokeCount); 
-        for (let i = 0; i < singleRowFillerCount; i++) {
-             singlePracticeBlock.push(
+    // Add filler grids to complete the last row of the block
+    const remainder = practiceBlock.length % gridsPerRow;
+    if (remainder > 0) {
+        const fillerCount = gridsPerRow - remainder;
+        for (let i = 0; i < fillerCount; i++) {
+            practiceBlock.push(
                 <CharacterGrid
-                    key={`fill-single-row-${char}-${i}`}
+                    key={`fill-${char}-${i}`}
                     char={char}
                     details={null}
                     gridType={settings.gridType}
@@ -118,35 +102,39 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                 />
             );
         }
-    } else if (strokeCount > gridsPerRow && remainder === 0) {
-        // No fillers needed if it perfectly fits into multiple rows
     }
+    
+    const blockLength = practiceBlock.length; // Total grids in one full practice sequence (e.g. 8 for '体', 16 for '楷')
+    const totalPracticeRows = 2; // Fixed to 2 repetitions of the block for now
+    const totalGridsInBlock = blockLength * totalPracticeRows;
 
-
-    // 2. Repeat the entire block multiple times.
     const allGrids = [];
-    const repeatCount = 2; // Fixed to 2 repetitions for now as per "体" example.
-    for (let i = 0; i < repeatCount; i++) {
-        const blockWithUniqueKeys = singlePracticeBlock.map((grid, index) => {
-            return React.cloneElement(grid, { key: `rep-${i}-${grid.key}` });
-        });
-        allGrids.push(...blockWithUniqueKeys);
+    for(let i=0; i<totalGridsInBlock; i++) {
+        const blockIndex = i % blockLength;
+        const repetition = Math.floor(i / blockLength);
+        const originalElement = practiceBlock[blockIndex] as React.ReactElement;
+        allGrids.push(
+            React.cloneElement(originalElement, { key: `${originalElement.key}-rep-${repetition}`})
+        )
     }
 
-    // 3. Render all collected grids into rows.
     const rows = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
-      const rowGrids = allGrids.slice(i, i + gridsPerRow);
-      rows.push(
-        <div key={`stroke-row-${char}-${i / gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-          {rowGrids}
-        </div>
-      );
+        const rowGrids = allGrids.slice(i, i + gridsPerRow);
+        rows.push(
+            <div key={`stroke-row-${char}-${i / gridsPerRow}`} className={cn(
+              "grid gap-2",
+              `grid-cols-${gridsPerRow}`
+            )}>
+                {rowGrids}
+            </div>
+        );
     }
-  
+
     return rows;
   };
 
+  const gridClass = `grid-cols-${settings.gridCount}`;
 
   const allCharsLoaded = useMemo(() => {
     if (uniqueChars.length === 0) return false;
@@ -200,7 +188,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
-                            <div key={`tracing-row-${char}-${rowIndex}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                            <div key={`tracing-row-${char}-${rowIndex}`} className={cn("grid w-full gap-2", gridClass)}>
                             {[...Array(gridsPerRow)].map((__, colIndex) => (
                                 <CharacterGrid
                                     key={`tracing-cell-${char}-${rowIndex}-${colIndex}`}

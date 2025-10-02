@@ -28,13 +28,13 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
       </div>
       <div className={cn(
           "relative border-2 border-muted-foreground/50 bg-background",
-           isExample ? "w-full h-full aspect-square" : "w-24 h-24 sm:w-28 sm:h-28"
+           isExample ? "w-full h-full aspect-square" : "w-full aspect-square"
       )}>
         <GridPattern className="absolute inset-0 w-full h-full" />
         <span
           className={cn(
             "absolute inset-0 flex items-center justify-center font-serif",
-            isExample ? "text-8xl" : "text-7xl sm:text-8xl",
+            isExample ? "text-8xl" : "text-[8vw] sm:text-[6vw] md:text-[5vw] lg:text-[4vw]",
             isTracing && !isExample ? "text-gray-300" : "text-black"
           )}
         >
