@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CharacterGrid } from "./CharacterGrid";
 import { getCharacterData } from "@/lib/actions";
 import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
-import { Printer, Loader2 } from "lucide-react";
+import { Printer, Loader2, Download } from "lucide-react";
 import { TracingCharacterGrid } from "./TracingCharacterGrid";
 import { CharacterInfo } from "./CharacterInfo";
 
@@ -18,7 +18,6 @@ type CharacterData = {
 export function WorksheetPreview({ settings }: { settings: Settings }) {
   const [characterDataMap, setCharacterDataMap] = useState(new Map<string, CharacterData>());
   const [isLoading, setIsLoading] = useState(false);
-  const [isPrinting, setIsPrinting] = useState(false);
 
   const uniqueChars = useMemo(() => {
     const cleanedName = settings.name.replace(/\s+/g, '');
@@ -60,75 +59,94 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
 
 
   const handlePrint = () => {
-    setIsPrinting(true);
-    setTimeout(() => {
-      window.print();
-      setIsPrinting(false);
-    }, 100);
+    window.print();
   };
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
-    if (strokeCount === 0 || settings.tracingRows < 1) return null;
-  
-    // 1. Create a "practice unit" - a full sequence of stroke practice that may span multiple rows.
-    const practiceUnitSequence: React.ReactNode[] = [];
+    if (strokeCount === 0 || settings.tracingRows === 0) return null;
+
+    // 1. Create a "practice unit" template: a full sequence of stroke practice grids.
+    const practiceUnitTemplate: React.ReactNode[] = [];
     for (let i = 0; i < strokeCount; i++) {
-      practiceUnitSequence.push(
-        <TracingCharacterGrid
-          key={`stroke-${char}-${i}`}
-          strokes={strokes}
-          gridType={settings.gridType}
-          highlightStroke={i}
-        />
-      );
-    }
-  
-    // 2. Add filler grids to complete the LAST row of the practice unit.
-    const remainder = practiceUnitSequence.length % gridsPerRow;
-    if (remainder > 0) {
-      const fillerCount = gridsPerRow - remainder;
-      for (let i = 0; i < fillerCount; i++) {
-        practiceUnitSequence.push(
-          <CharacterGrid
-            key={`fill-${char}-${i}`}
-            char={char}
-            details={null}
-            gridType={settings.gridType}
-            showPinyin={false}
-            isTracing={true}
-          />
+        practiceUnitTemplate.push(
+            <TracingCharacterGrid
+                key={`stroke-${char}-${i}`}
+                strokes={strokes}
+                gridType={settings.gridType}
+                highlightStroke={i}
+            />
         );
-      }
     }
-  
-    const unitRowCount = Math.ceil(practiceUnitSequence.length / gridsPerRow);
-    const totalPracticeRows = settings.tracingRows;
-    const repeatCount = Math.floor(totalPracticeRows / unitRowCount);
     
+    const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
+    const unitLastRowGridCount = strokeCount % gridsPerRow || gridsPerRow;
+    const unitLastRowFillerCount = gridsPerRow - unitLastRowGridCount;
+
+    // Add filler grids to the template to complete the last row of the unit.
+    for (let i = 0; i < unitLastRowFillerCount; i++) {
+        practiceUnitTemplate.push(
+            <CharacterGrid
+                key={`fill-${char}-${i}`}
+                char={char}
+                details={null}
+                gridType={settings.gridType}
+                showPinyin={false}
+                isTracing={true}
+            />
+        );
+    }
+
+    // 2. Calculate how many times the whole unit can be repeated.
+    const repeatCount = Math.floor(settings.tracingRows / unitRowCount);
     if (repeatCount === 0) return null;
 
+    // 3. Build the final list of all grids by repeating the unit template.
     const allGrids: React.ReactNode[] = [];
     for (let i = 0; i < repeatCount; i++) {
-      // Add a unique key prefix for each repetition
-      allGrids.push(...practiceUnitSequence.map((grid, index) => 
-        React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${(grid as React.ReactElement).key}` })
-      ));
+        allGrids.push(...practiceUnitTemplate.map((grid, index) => 
+            React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${(grid as React.ReactElement).key}` })
+        ));
     }
-  
+    
     // 4. Slice all grids into rows for final rendering.
     const rows: React.ReactNode[] = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
-      const rowGrids = allGrids.slice(i, i + gridsPerRow);
-      rows.push(
-        <div 
-          key={`stroke-row-${char}-${i / gridsPerRow}`} 
-          className="grid w-full gap-2" 
-          style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}
-        >
-          {rowGrids}
-        </div>
-      );
+        const rowGrids = allGrids.slice(i, i + gridsPerRow);
+        rows.push(
+            <div 
+                key={`stroke-row-${char}-${i / gridsPerRow}`} 
+                className="grid w-full gap-2"
+                style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
+            >
+                {rowGrids}
+            </div>
+        );
     }
+
+    // 5. Add full tracing rows
+    const tracingGrid = (
+      <CharacterGrid
+        char={char}
+        details={null}
+        gridType={settings.gridType}
+        showPinyin={false}
+        isTracing={true}
+      />
+    );
+    const remainingRows = settings.tracingRows - (unitRowCount * repeatCount);
+    for(let i=0; i<remainingRows; i++){
+       rows.push(
+            <div 
+                key={`tracing-row-${char}-${i}`} 
+                className="grid w-full gap-2"
+                style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
+            >
+                {Array.from({ length: gridsPerRow }).map((_, j) => React.cloneElement(tracingGrid, { key: `trace-grid-${i}-${j}` }))}
+            </div>
+        );
+    }
+
+
     return rows;
   };
   
@@ -141,10 +159,16 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     <div className="w-full">
       <div className="flex justify-between items-center mb-4 no-print">
         <h2 className="text-xl font-bold font-headline">预览</h2>
-        <Button onClick={handlePrint} disabled={isLoading || isPrinting || !allCharsLoaded}>
-          {isLoading ? <Loader2 className="animate-spin" /> : <Printer />}
-          {isPrinting ? "准备打印..." : (isLoading ? "加载中..." : "打印或下载PDF")}
-        </Button>
+        <div className="flex gap-2">
+           <Button onClick={handlePrint} disabled={isLoading || !allCharsLoaded}>
+            {isLoading ? <Loader2 className="animate-spin" /> : <Printer />}
+            {isLoading ? "加载中..." : "打印"}
+          </Button>
+          <Button onClick={handlePrint} disabled={isLoading || !allCharsLoaded}>
+            {isLoading ? <Loader2 className="animate-spin" /> : <Download />}
+            {isLoading ? "加载中..." : "下载PDF"}
+          </Button>
+        </div>
       </div>
 
       <div id="printable-area" className="printable-area">
