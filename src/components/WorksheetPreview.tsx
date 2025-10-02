@@ -78,10 +78,9 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       );
     }
   
-    // 2. Fill the rest of the last row of the unit with tracing grids.
-    const unitLastRowGridCount = strokeCount % gridsPerRow || gridsPerRow;
-    const unitLastRowFillerCount = gridsPerRow - unitLastRowGridCount;
-    for (let i = 0; i < unitLastRowFillerCount; i++) {
+    // 2. Fill the rest of the last row of the unit with tracing grids for completion.
+    const remainingInLastRow = gridsPerRow - (strokeCount % gridsPerRow || gridsPerRow);
+    for (let i = 0; i < remainingInLastRow; i++) {
       practiceUnitTemplate.push(
         <CharacterGrid
           key={`fill-${char}-${i}`}
@@ -94,37 +93,28 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       );
     }
     
-    // 3. Calculate how many times this unit can be repeated.
+    // 3. Determine how many times this full unit can be repeated within the tracingRows.
     const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
-    const repeatCount = Math.floor(settings.tracingRows / unitRowCount);
-    if (repeatCount === 0) return null;
+    const totalUnitGrids = unitRowCount * gridsPerRow;
+    const availableGrids = settings.tracingRows * gridsPerRow;
+    const repeatCount = Math.floor(availableGrids / totalUnitGrids);
+    
+    if (repeatCount === 0) {
+        // Not enough space for even one full practice unit.
+        // We could render nothing, or render what fits. For now, let's render nothing.
+        return null;
+    }
     
     // 4. Build the final list of all grids by repeating the unit template.
     const allGrids: React.ReactNode[] = [];
     for (let i = 0; i < repeatCount; i++) {
-      allGrids.push(...practiceUnitTemplate.map((grid, index) => 
-        React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${index}` })
-      ));
+        // Clone elements to ensure unique keys for each repetition
+        allGrids.push(...practiceUnitTemplate.map((grid, index) => 
+            React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${index}` })
+        ));
     }
   
-    // 5. Add full tracing rows for the remaining space.
-    const tracingGrid = (
-      <CharacterGrid
-        char={char}
-        details={null}
-        gridType={settings.gridType}
-        showPinyin={false}
-        isTracing={true}
-      />
-    );
-    const remainingRows = settings.tracingRows - (unitRowCount * repeatCount);
-    for(let i=0; i<remainingRows; i++){
-       for(let j=0; j<gridsPerRow; j++) {
-         allGrids.push(React.cloneElement(tracingGrid, { key: `trace-grid-${i}-${j}` }));
-       }
-    }
-  
-    // 6. Slice all grids into rows for final rendering.
+    // 5. Slice all grids into rows for final rendering.
     const rows: React.ReactNode[] = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
         const rowGrids = allGrids.slice(i, i + gridsPerRow);
@@ -141,6 +131,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
     return rows;
   };
+  
   
   const allCharsLoaded = useMemo(() => {
     if (uniqueChars.length === 0) return false;
@@ -170,15 +161,17 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
                   
-                  if (!allCharsLoaded && !data) {
+                  if (isLoading && !data) {
                     return (
                         <div key={`loading-${char}`} className="flex items-center justify-center h-48 border-b last:border-b-0 pb-4">
                             <Loader2 className="animate-spin text-muted-foreground" size={32} />
                         </div>
                     )
                   }
+
+                  if (!data) return null;
                   
-                  const { details, strokesData } = data!;
+                  const { details, strokesData } = data;
                   const strokes = strokesData?.strokes || [];
                   const strokeCount = strokes.length;
                   const gridsPerRow = settings.gridCount;
