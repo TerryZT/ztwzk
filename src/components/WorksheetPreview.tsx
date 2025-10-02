@@ -9,6 +9,9 @@ import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2, Download } from "lucide-react";
 import { TracingCharacterGrid } from "./TracingCharacterGrid";
 import { CharacterInfo } from "./CharacterInfo";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+
 
 type CharacterData = {
     details: CharacterDetails;
@@ -18,6 +21,7 @@ type CharacterData = {
 export function WorksheetPreview({ settings }: { settings: Settings }) {
   const [characterDataMap, setCharacterDataMap] = useState(new Map<string, CharacterData>());
   const [isLoading, setIsLoading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const uniqueChars = useMemo(() => {
     const cleanedName = settings.name.replace(/\s+/g, '');
@@ -61,12 +65,69 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   const handlePrint = () => {
     window.print();
   };
+
+  const handleDownloadPdf = async () => {
+    const element = document.getElementById('printable-area');
+    if (!element) return;
+
+    setIsDownloading(true);
+    
+    // Temporarily remove box-shadow for capture
+    const originalShadow = element.style.boxShadow;
+    element.style.boxShadow = 'none';
+
+    try {
+        const canvas = await html2canvas(element, {
+            scale: 2, // Increase resolution
+            useCORS: true, 
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        
+        // A4 dimensions in points: 595.28 x 841.89
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'pt',
+            format: 'a4'
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const canvasAspectRatio = canvasWidth / canvasHeight;
+        const pdfAspectRatio = pdfWidth / pdfHeight;
+
+        let finalWidth, finalHeight;
+        if (canvasAspectRatio > pdfAspectRatio) {
+            finalWidth = pdfWidth;
+            finalHeight = pdfWidth / canvasAspectRatio;
+        } else {
+            finalHeight = pdfHeight;
+            finalWidth = pdfHeight * canvasAspectRatio;
+        }
+
+        const x = (pdfWidth - finalWidth) / 2;
+        const y = (pdfHeight - finalHeight) / 2;
+        
+        pdf.addImage(imgData, 'PNG', x, y, finalWidth, finalHeight);
+        pdf.save('worksheet.pdf');
+
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+    } finally {
+       // Restore box-shadow
+       element.style.boxShadow = originalShadow;
+       setIsDownloading(false);
+    }
+  };
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0 || settings.tracingRows === 0) return null;
   
-    // 1. Create a "practice unit" template: a full sequence of stroke practice grids.
+    // 1. Create a single, complete "practice unit" template.
     const practiceUnitTemplate: React.ReactNode[] = [];
+    // Add stroke-by-stroke grids
     for (let i = 0; i < strokeCount; i++) {
       practiceUnitTemplate.push(
         <TracingCharacterGrid
@@ -77,34 +138,28 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         />
       );
     }
-  
-    // 2. Fill the rest of the last row of the unit with tracing grids for completion.
-    const remainingInLastRow = gridsPerRow - (strokeCount % gridsPerRow || gridsPerRow);
+    // Fill the rest of the last row of the unit with tracing grids.
+    const gridsInUnit = practiceUnitTemplate.length;
+    const remainingInLastRow = gridsPerRow - (gridsInUnit % gridsPerRow || gridsPerRow);
     for (let i = 0; i < remainingInLastRow; i++) {
-      practiceUnitTemplate.push(
-        <CharacterGrid
-          key={`fill-${char}-${i}`}
-          char={char}
-          details={null}
-          gridType={settings.gridType}
-          showPinyin={false}
-          isTracing={true}
-        />
-      );
+        practiceUnitTemplate.push(
+            <CharacterGrid
+              key={`fill-${char}-${i}`}
+              char={char}
+              details={null}
+              gridType={settings.gridType}
+              showPinyin={false}
+              isTracing={true}
+            />
+        );
     }
     
-    // 3. Determine how many times this full unit can be repeated within the tracingRows.
-    const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
-    const totalUnitGrids = unitRowCount * gridsPerRow;
-    const availableGrids = settings.tracingRows * gridsPerRow;
-    const repeatCount = Math.floor(availableGrids / totalUnitGrids);
-    
-    if (repeatCount === 0) {
-        // Not enough space for even one full practice unit.
-        // We could render nothing, or render what fits. For now, let's render nothing.
-        return null;
-    }
-    
+    const singleUnitRowCount = Math.ceil(practiceUnitTemplate.length / gridsPerRow);
+
+    if(singleUnitRowCount > settings.tracingRows) return null;
+
+    const repeatCount = Math.floor(settings.tracingRows / singleUnitRowCount);
+
     // 4. Build the final list of all grids by repeating the unit template.
     const allGrids: React.ReactNode[] = [];
     for (let i = 0; i < repeatCount; i++) {
@@ -143,13 +198,13 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       <div className="flex justify-between items-center mb-4 no-print">
         <h2 className="text-xl font-bold font-headline">预览</h2>
         <div className="flex gap-2">
-           <Button onClick={handlePrint} disabled={isLoading || !allCharsLoaded}>
+           <Button onClick={handlePrint} disabled={isLoading || isDownloading || !allCharsLoaded}>
             {isLoading ? <Loader2 className="animate-spin" /> : <Printer />}
             {isLoading ? "加载中..." : "打印"}
           </Button>
-          <Button onClick={handlePrint} disabled={isLoading || !allCharsLoaded}>
-            {isLoading ? <Loader2 className="animate-spin" /> : <Download />}
-            {isLoading ? "加载中..." : "下载PDF"}
+          <Button onClick={handleDownloadPdf} disabled={isLoading || isDownloading || !allCharsLoaded}>
+            {isDownloading ? <Loader2 className="animate-spin" /> : <Download />}
+            {isDownloading ? "下载中..." : "下载PDF"}
           </Button>
         </div>
       </div>
