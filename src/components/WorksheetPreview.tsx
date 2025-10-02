@@ -27,29 +27,24 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   useEffect(() => {
     const fetchDetails = async () => {
       setIsLoading(true);
-      const currentMap = new Map<string, CharacterData>();
+      const newChars = uniqueChars.filter(char => !characterDataMap.has(char));
       
-      const charsToFetch = uniqueChars.filter(char => !characterDataMap.has(char));
-      const existingChars = uniqueChars.filter(char => characterDataMap.has(char));
-
-      existingChars.forEach(char => {
-        currentMap.set(char, characterDataMap.get(char)!);
-      });
-
-      if (charsToFetch.length > 0) {
+      if (newChars.length > 0) {
         try {
           const results = await Promise.all(
-            charsToFetch.map(char => getCharacterData(char))
+            newChars.map(char => getCharacterData(char))
           );
-          results.forEach((data, index) => {
-            currentMap.set(charsToFetch[index], data);
+          setCharacterDataMap(prevMap => {
+            const newMap = new Map(prevMap);
+            results.forEach((data, index) => {
+              newMap.set(newChars[index], data);
+            });
+            return newMap;
           });
         } catch (error) {
           console.error("Failed to fetch character data:", error);
         }
       }
-      
-      setCharacterDataMap(currentMap);
       setIsLoading(false);
     };
 
@@ -70,11 +65,14 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   };
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
-    const strokeGrids = [];
-    
+    if (strokeCount === 0 || strokeCount > gridsPerRow) {
+        return null;
+    }
+
+    const singleRowSequence = [];
     // Create one sequence of stroke-by-stroke practice
     for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
-        strokeGrids.push(
+        singleRowSequence.push(
             <TracingCharacterGrid
               key={`stroke-${char}-${strokeIndex}`}
               strokes={strokes}
@@ -87,7 +85,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     // Fill remaining grids with tracing characters
     const remainingGrids = gridsPerRow - strokeCount;
     for (let i = 0; i < remainingGrids; i++) {
-        strokeGrids.push(
+        singleRowSequence.push(
             <CharacterGrid
                 key={`tracing-fill-${char}-${i}`}
                 char={char}
@@ -98,13 +96,16 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             />
         );
     }
+
+    // Determine how many times to repeat the stroke practice based on character complexity
+    // More strokes = fewer repetitions
+    const repeatCount = Math.max(1, 4 - Math.floor(strokeCount / 4));
     
     const rows = [];
-    for (let i = 0; i < strokeGrids.length; i += gridsPerRow) {
-        const rowGrids = strokeGrids.slice(i, i + gridsPerRow);
+    for (let i = 0; i < repeatCount; i++) {
         rows.push(
-            <div key={`stroke-row-${char}-${i/gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                {rowGrids}
+            <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                {singleRowSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
             </div>
         );
     }
@@ -158,7 +159,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                             {details && <CharacterInfo details={details} strokeCount={strokeCount} />}
                         </div>
                         
-                        {strokeCount > 0 && renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
+                        {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
                         {/* Full Tracing Practice Rows */}
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
