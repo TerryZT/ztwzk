@@ -71,32 +71,26 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       return null;
     }
   
-    const allStrokeGrids = [];
-    for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
-      allStrokeGrids.push(
+    // Create the full sequence of stroke practice grids for one character
+    const strokeSequence = [];
+    for (let i = 0; i < strokeCount; i++) {
+      strokeSequence.push(
         <TracingCharacterGrid
-          key={`stroke-${char}-${strokeIndex}`}
+          key={`stroke-${i}`}
           strokes={strokes}
           gridType={settings.gridType}
-          highlightStroke={strokeIndex}
+          highlightStroke={i}
         />
       );
     }
-  
-    const rows = [];
     
-    // Case 1: Stroke count is greater than grids per row (e.g., '楷')
-    if (strokeCount > gridsPerRow) {
-      for (let i = 0; i < strokeCount; i += gridsPerRow) {
-        const rowGrids = allStrokeGrids.slice(i, i + gridsPerRow);
-        
-        // If it's the last row for this character's strokes and it's not full
-        if (i + gridsPerRow > strokeCount) {
-          const remainingGridsInRow = gridsPerRow - rowGrids.length;
-          for(let j = 0; j < remainingGridsInRow; j++) {
-            rowGrids.push(
+    // For characters with stroke count <= grids per row, add tracing fillers.
+    if (strokeCount <= gridsPerRow) {
+        const tracingCharsNeeded = gridsPerRow - strokeCount;
+        for (let i = 0; i < tracingCharsNeeded; i++) {
+            strokeSequence.push(
               <CharacterGrid
-                key={`last-row-fill-${char}-${j}`}
+                key={`tracing-fill-${i}`}
                 char={char}
                 details={null}
                 gridType={settings.gridType}
@@ -104,44 +98,31 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                 isTracing={true}
               />
             );
-          }
         }
-        
-        rows.push(
-          <div key={`stroke-row-${char}-${i/gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-            {rowGrids}
-          </div>
-        );
-      }
-    } else {
-      // Case 2: Stroke count is less than or equal to grids per row (e.g., '体')
-      const singleRowSequence = [...allStrokeGrids];
-      const tracingCharsNeeded = gridsPerRow - strokeCount;
-      for (let i = 0; i < tracingCharsNeeded; i++) {
-        singleRowSequence.push(
-          <CharacterGrid
-            key={`tracing-fill-${char}-${i}`}
-            char={char}
-            details={null}
-            gridType={settings.gridType}
-            showPinyin={false}
-            isTracing={true}
-          />
-        );
-      }
-      
-      // Repeat this sequence for 2 rows as per the desired behavior
-      for (let i = 0; i < 2; i++) {
-        rows.push(
-          <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-            {singleRowSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
-          </div>
-        );
-      }
+    }
+
+
+    const totalRowsToRender = 2; // Always render 2 rows for stroke practice
+    const totalGridsToRender = totalRowsToRender * gridsPerRow;
+  
+    const allGrids = [];
+    for (let i = 0; i < totalGridsToRender; i++) {
+      // Repeat the sequence
+      allGrids.push(strokeSequence[i % strokeSequence.length]);
+    }
+  
+    const rows = [];
+    for (let i = 0; i < totalRowsToRender; i++) {
+      const rowGrids = allGrids.slice(i * gridsPerRow, (i + 1) * gridsPerRow);
+      rows.push(
+        <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+          {rowGrids.map((grid, index) => React.cloneElement(grid, { key: `grid-${i}-${index}-${grid.key}` }))}
+        </div>
+      );
     }
   
     return rows;
-  }
+  };
 
 
   const allCharsLoaded = useMemo(() => {
