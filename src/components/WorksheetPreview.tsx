@@ -26,35 +26,25 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
 
   useEffect(() => {
     const fetchDetails = async () => {
-      setIsLoading(true);
       const newChars = uniqueChars.filter(char => !characterDataMap.has(char));
       
       if (newChars.length > 0) {
-        try {
-          const results = await Promise.all(
-            newChars.map(char => getCharacterData(char))
-          );
-          setCharacterDataMap(prevMap => {
-            const newMap = new Map(prevMap);
-            results.forEach((data, index) => {
-              newMap.set(newChars[index], data);
-            });
-            return newMap;
+        setIsLoading(true);
+        const results = await Promise.all(
+          newChars.map(char => getCharacterData(char))
+        );
+        setCharacterDataMap(prevMap => {
+          const newMap = new Map(prevMap);
+          results.forEach((data, index) => {
+            newMap.set(newChars[index], data);
           });
-        } catch (error) {
-          console.error("Failed to fetch character data:", error);
-        }
+          return newMap;
+        });
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
-    if (uniqueChars.length > 0) {
-      fetchDetails();
-    } else {
-      setCharacterDataMap(new Map());
-      setIsLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    fetchDetails();
   }, [uniqueChars]);
 
   const handlePrint = () => {
@@ -66,14 +56,14 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   };
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
-    if (strokeCount === 0 || strokeCount > gridsPerRow) {
+    if (strokeCount === 0) {
         return null;
     }
 
-    // Create one sequence of stroke-by-stroke practice
-    const singleRowSequence = [];
+    // Generate all stroke-by-stroke grids for the character
+    const allStrokeGrids = [];
     for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
-        singleRowSequence.push(
+        allStrokeGrids.push(
             <TracingCharacterGrid
               key={`stroke-${char}-${strokeIndex}`}
               strokes={strokes}
@@ -83,35 +73,66 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
     }
 
-    // Fill remaining grids with tracing characters
-    const remainingGrids = gridsPerRow - strokeCount;
-    for (let i = 0; i < remainingGrids; i++) {
-        singleRowSequence.push(
-            <CharacterGrid
-                key={`tracing-fill-${char}-${i}`}
-                char={char}
-                details={null}
-                gridType={settings.gridType}
-                showPinyin={false}
-                isTracing={true}
-            />
-        );
-    }
+    // If strokes fit in one row, create repetitions
+    if (strokeCount <= gridsPerRow) {
+        const singleRowSequence = [...allStrokeGrids];
+        
+        // Fill remaining grids with tracing characters
+        const remainingGrids = gridsPerRow - strokeCount;
+        for (let i = 0; i < remainingGrids; i++) {
+            singleRowSequence.push(
+                <CharacterGrid
+                    key={`tracing-fill-${char}-${i}`}
+                    char={char}
+                    details={null}
+                    gridType={settings.gridType}
+                    showPinyin={false}
+                    isTracing={true}
+                />
+            );
+        }
 
-    // Determine how many times to repeat the stroke practice based on character complexity
-    // More strokes = fewer repetitions
-    const repeatCount = Math.max(1, 4 - Math.floor(strokeCount / 4));
-    
-    const rows = [];
-    for (let i = 0; i < repeatCount; i++) {
-        rows.push(
-            <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                {singleRowSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
-            </div>
-        );
-    }
+        const repeatCount = Math.max(1, 4 - Math.floor(strokeCount / 4));
+        const rows = [];
+        for (let i = 0; i < repeatCount; i++) {
+            rows.push(
+                <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                    {singleRowSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
+                </div>
+            );
+        }
+        return rows;
+    } else {
+        // If strokes exceed one row, just lay them out sequentially, wrapping to new lines.
+        const rows = [];
+        for (let i = 0; i < allStrokeGrids.length; i += gridsPerRow) {
+            const rowGrids = allStrokeGrids.slice(i, i + gridsPerRow);
+            
+            // If it's the last row, fill the remainder with tracing characters
+            if (i + gridsPerRow >= allStrokeGrids.length) {
+                const remainingSpace = gridsPerRow - rowGrids.length;
+                for (let j = 0; j < remainingSpace; j++) {
+                    rowGrids.push(
+                        <CharacterGrid
+                            key={`tracing-fill-${char}-${i}-${j}`}
+                            char={char}
+                            details={null}
+                            gridType={settings.gridType}
+                            showPinyin={false}
+                            isTracing={true}
+                        />
+                    );
+                }
+            }
 
-    return rows;
+            rows.push(
+                <div key={`stroke-row-${char}-${i / gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+                    {rowGrids}
+                </div>
+            );
+        }
+        return rows;
+    }
   }
 
   const allCharsLoaded = uniqueChars.every(char => characterDataMap.has(char) && characterDataMap.get(char)?.details);
@@ -132,8 +153,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             <div className="space-y-4">
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
-                  // Render a placeholder or loader if data for this char is not yet available
-                  if (!data || !data.details) {
+                  if (!allCharsLoaded) {
                     return (
                         <div key={`loading-${char}`} className="flex items-center justify-center h-48 border-b last:border-b-0 pb-4">
                             <Loader2 className="animate-spin text-muted-foreground" size={32} />
@@ -141,7 +161,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                     )
                   }
                   
-                  const { details, strokesData } = data;
+                  const { details, strokesData } = data!;
                   const strokes = strokesData?.strokes || [];
                   const strokeCount = strokes.length;
                   const gridsPerRow = settings.gridCount;
@@ -162,7 +182,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                         
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
-                        {/* Full Tracing Practice Rows */}
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
                             <div key={`tracing-row-${char}-${rowIndex}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
                             {[...Array(gridsPerRow)].map((__, colIndex) => (
