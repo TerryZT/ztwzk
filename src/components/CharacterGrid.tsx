@@ -35,7 +35,7 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
           className={cn(
             "absolute inset-0 flex items-center justify-center font-serif",
             isExample ? "text-8xl" : "text-[8vw] sm:text-[6vw] md:text-[5vw] lg:text-[4vw]",
-            isTracing ? "text-gray-300" : "text-black"
+            isTracing ? "text-gray-300 tracing-char" : "text-black"
           )}
         >
           {char}

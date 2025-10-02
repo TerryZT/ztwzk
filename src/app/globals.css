@@ -72,7 +72,9 @@
 
 @media print {
   body {
-    background-color: #fff;
+    background-color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    color-adjust: exact;
   }
   
   .no-print {
@@ -103,14 +105,14 @@
   }
 
   .tracing-char {
-    color: #FFA39E !important; /* Use hex for print compatibility */
+    color: #d1d5db !important; /* gray-300 */
     -webkit-print-color-adjust: exact;
     color-adjust: exact;
   }
-
+  
   .grid-line {
-    stroke: #ddd !important;
-     -webkit-print-color-adjust: exact;
+    stroke: #d1d5db !important; /* gray-300 */
+    -webkit-print-color-adjust: exact;
     color-adjust: exact;
   }
 }
