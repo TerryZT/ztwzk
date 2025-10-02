@@ -67,15 +67,13 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }, 100);
   };
   
-  const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
-    if (strokeCount === 0) return null;
+    const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
+    if (strokeCount === 0 || settings.tracingRows < 1) return null;
 
-    // A "block" is one full sequence of stroke practice + fillers.
-    const practiceBlock: React.ReactNode[] = [];
-
-    // Add stroke-by-stroke grids
+    // A "practice unit" is one full sequence of stroke practice + fillers.
+    const practiceUnit: React.ReactNode[] = [];
     for (let i = 0; i < strokeCount; i++) {
-        practiceBlock.push(
+        practiceUnit.push(
             <TracingCharacterGrid
                 key={`stroke-${char}-${i}`}
                 strokes={strokes}
@@ -85,12 +83,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
     }
     
-    // Add filler grids to complete the last row of the block
-    const remainder = practiceBlock.length % gridsPerRow;
+    // Add filler grids to complete the last row of the unit
+    const remainder = practiceUnit.length % gridsPerRow;
     if (remainder > 0) {
         const fillerCount = gridsPerRow - remainder;
         for (let i = 0; i < fillerCount; i++) {
-            practiceBlock.push(
+            practiceUnit.push(
                 <CharacterGrid
                     key={`fill-${char}-${i}`}
                     char={char}
@@ -103,19 +101,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         }
     }
     
-    const blockLength = practiceBlock.length; // Total grids in one full practice sequence (e.g. 8 for '体', 16 for '楷')
-    const totalPracticeRows = 2; // Fixed to 2 repetitions of the block for now
-    const totalGridsInBlock = blockLength * totalPracticeRows;
-
-    const allGrids = [];
-    for(let i=0; i<totalGridsInBlock; i++) {
-        const blockIndex = i % blockLength;
-        const repetition = Math.floor(i / blockLength);
-        const originalElement = practiceBlock[blockIndex] as React.ReactElement;
-        allGrids.push(
-            React.cloneElement(originalElement, { key: `${originalElement.key}-rep-${repetition}`})
-        )
-    }
+    // Repeat the entire practice unit twice.
+    const allGrids = [...practiceUnit, ...practiceUnit];
 
     const rows = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
@@ -132,7 +119,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
 
     return rows;
   };
-
+  
   const gridClass = `grid-cols-${settings.gridCount}`;
 
   const allCharsLoaded = useMemo(() => {
