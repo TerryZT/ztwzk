@@ -69,52 +69,10 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0) return null;
   
-    // Logic for characters with strokes <= gridsPerRow
-    if (strokeCount <= gridsPerRow) {
-      const singleRowSequence = [];
-      // Create the stroke-by-stroke part
-      for (let i = 0; i < strokeCount; i++) {
-        singleRowSequence.push(
-          <TracingCharacterGrid
-            key={`stroke-${char}-${i}`}
-            strokes={strokes}
-            gridType={settings.gridType}
-            highlightStroke={i}
-          />
-        );
-      }
-      // Fill the rest with tracing characters
-      const remainingGrids = gridsPerRow - strokeCount;
-      for (let i = 0; i < remainingGrids; i++) {
-        singleRowSequence.push(
-          <CharacterGrid
-            key={`fill-${char}-${i}`}
-            char={char}
-            details={null}
-            gridType={settings.gridType}
-            showPinyin={false}
-            isTracing={true}
-          />
-        );
-      }
-  
-      const rows = [];
-      const totalRowsForPractice = 2; // Always 2 rows for this case
-      for (let i = 0; i < totalRowsForPractice; i++) {
-        rows.push(
-          <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-            {/* Clone elements to give them unique keys for each row */}
-            {singleRowSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
-          </div>
-        );
-      }
-      return rows;
-    }
-  
-    // Logic for characters with strokes > gridsPerRow
-    const allStrokeGrids = [];
+    // 1. Create a single, complete practice sequence (block).
+    const singlePracticeBlock = [];
     for (let i = 0; i < strokeCount; i++) {
-      allStrokeGrids.push(
+      singlePracticeBlock.push(
         <TracingCharacterGrid
           key={`stroke-${char}-${i}`}
           strokes={strokes}
@@ -124,14 +82,14 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       );
     }
   
-    // Add filler tracing grids to the last row
+    // Add filler grids to complete the last row of the block.
     const remainder = strokeCount % gridsPerRow;
     if (remainder > 0) {
       const fillerCount = gridsPerRow - remainder;
       for (let i = 0; i < fillerCount; i++) {
-        allStrokeGrids.push(
+        singlePracticeBlock.push(
           <CharacterGrid
-            key={`fill-extra-${char}-${i}`}
+            key={`fill-block-${char}-${i}`}
             char={char}
             details={null}
             gridType={settings.gridType}
@@ -141,12 +99,46 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
       }
     }
-  
+    
+    // If strokeCount is a multiple of gridsPerRow, the block is already full.
+    // If strokeCount fits in one row, add fillers to that row.
+    if (strokeCount <= gridsPerRow && remainder !== 0) {
+        const singleRowFillerCount = gridsPerRow - strokeCount;
+        // This clears the previous fillers and adds the correct amount for a single row.
+        singlePracticeBlock.splice(strokeCount); 
+        for (let i = 0; i < singleRowFillerCount; i++) {
+             singlePracticeBlock.push(
+                <CharacterGrid
+                    key={`fill-single-row-${char}-${i}`}
+                    char={char}
+                    details={null}
+                    gridType={settings.gridType}
+                    showPinyin={false}
+                    isTracing={true}
+                />
+            );
+        }
+    } else if (strokeCount > gridsPerRow && remainder === 0) {
+        // No fillers needed if it perfectly fits into multiple rows
+    }
+
+
+    // 2. Repeat the entire block multiple times.
+    const allGrids = [];
+    const repeatCount = 2; // Fixed to 2 repetitions for now as per "体" example.
+    for (let i = 0; i < repeatCount; i++) {
+        const blockWithUniqueKeys = singlePracticeBlock.map((grid, index) => {
+            return React.cloneElement(grid, { key: `rep-${i}-${grid.key}` });
+        });
+        allGrids.push(...blockWithUniqueKeys);
+    }
+
+    // 3. Render all collected grids into rows.
     const rows = [];
-    for (let i = 0; i < allStrokeGrids.length; i += gridsPerRow) {
-      const rowGrids = allStrokeGrids.slice(i, i + gridsPerRow);
+    for (let i = 0; i < allGrids.length; i += gridsPerRow) {
+      const rowGrids = allGrids.slice(i, i + gridsPerRow);
       rows.push(
-        <div key={`stroke-row-extra-${char}-${i / gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+        <div key={`stroke-row-${char}-${i / gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
           {rowGrids}
         </div>
       );
