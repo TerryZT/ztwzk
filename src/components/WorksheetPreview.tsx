@@ -67,15 +67,16 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }, 100);
   };
   
-    const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
+  const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0 || settings.tracingRows < 1) return null;
-
-    // A "practice unit" is one full sequence of stroke practice + fillers.
-    const practiceUnitGrids: React.ReactNode[] = [];
-    
-    // Create the stroke-by-stroke grids
+  
+    // A "practice unit" is one full sequence of stroke practice.
+    // It may span multiple rows if strokeCount > gridsPerRow.
+    const practiceUnitSequence: React.ReactNode[] = [];
+  
+    // 1. Create the stroke-by-stroke grids for one full practice sequence.
     for (let i = 0; i < strokeCount; i++) {
-      practiceUnitGrids.push(
+      practiceUnitSequence.push(
         <TracingCharacterGrid
           key={`stroke-${char}-${i}`}
           strokes={strokes}
@@ -84,13 +85,13 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         />
       );
     }
-
-    // Add filler grids to complete the last row of the unit
-    const remainder = practiceUnitGrids.length % gridsPerRow;
+  
+    // 2. Add filler grids to complete the LAST row of the practice unit.
+    const remainder = practiceUnitSequence.length % gridsPerRow;
     if (remainder > 0) {
       const fillerCount = gridsPerRow - remainder;
       for (let i = 0; i < fillerCount; i++) {
-        practiceUnitGrids.push(
+        practiceUnitSequence.push(
           <CharacterGrid
             key={`fill-${char}-${i}`}
             char={char}
@@ -102,27 +103,36 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
       }
     }
+  
+    // 3. Repeat the entire practice unit to fill the available space.
+    const totalGridsInUnit = practiceUnitSequence.length;
+    const totalAvailableGrids = settings.tracingRows * gridsPerRow;
+    const repeatCount = Math.floor(totalAvailableGrids / totalGridsInUnit);
     
-    // Repeat the entire practice unit twice.
-    const allGrids = [...practiceUnitGrids, ...practiceUnitGrids];
+    if (repeatCount === 0) return null; // Not enough space for even one full sequence.
 
-    const rows = [];
+    const allGrids: React.ReactNode[] = [];
+    for (let i = 0; i < repeatCount; i++) {
+      allGrids.push(...practiceUnitSequence.map((grid, index) => React.cloneElement(grid as React.ReactElement, { key: `${(grid as React.ReactElement).key}-rep-${i}` })));
+    }
+  
+    // 4. Slice the grids into rows.
+    const rows: React.ReactNode[] = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
       const rowGrids = allGrids.slice(i, i + gridsPerRow);
       rows.push(
-        <div key={`stroke-row-${char}-${i / gridsPerRow}`} className={cn(
-            "grid w-full gap-2",
-            `grid-cols-${gridsPerRow}`
-        )}>
-            {rowGrids}
+        <div 
+          key={`stroke-row-${char}-${i / gridsPerRow}`} 
+          className="grid w-full gap-2" 
+          style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}
+        >
+          {rowGrids}
         </div>
       );
     }
     return rows;
   };
   
-  const gridClass = `grid-cols-${settings.gridCount}`;
-
   const allCharsLoaded = useMemo(() => {
     if (uniqueChars.length === 0) return false;
     return uniqueChars.every(char => characterDataMap.has(char) && characterDataMap.get(char)?.details);
@@ -175,7 +185,11 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
 
                         {[...Array(settings.tracingRows)].map((_, rowIndex) => (
-                            <div key={`tracing-row-${char}-${rowIndex}`} className={cn("grid w-full gap-2", gridClass)}>
+                            <div 
+                              key={`tracing-row-${char}-${rowIndex}`} 
+                              className="grid w-full gap-2"
+                              style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}
+                            >
                             {[...Array(gridsPerRow)].map((__, colIndex) => (
                                 <CharacterGrid
                                     key={`tracing-cell-${char}-${rowIndex}-${colIndex}`}
