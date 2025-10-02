@@ -71,52 +71,53 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     if (strokeCount === 0 || settings.tracingRows < 1) return null;
 
     // A "practice unit" is one full sequence of stroke practice + fillers.
-    const practiceUnit: React.ReactNode[] = [];
-    for (let i = 0; i < strokeCount; i++) {
-        practiceUnit.push(
-            <TracingCharacterGrid
-                key={`stroke-${char}-${i}`}
-                strokes={strokes}
-                gridType={settings.gridType}
-                highlightStroke={i}
-            />
-        );
-    }
+    const practiceUnitGrids: React.ReactNode[] = [];
     
+    // Create the stroke-by-stroke grids
+    for (let i = 0; i < strokeCount; i++) {
+      practiceUnitGrids.push(
+        <TracingCharacterGrid
+          key={`stroke-${char}-${i}`}
+          strokes={strokes}
+          gridType={settings.gridType}
+          highlightStroke={i}
+        />
+      );
+    }
+
     // Add filler grids to complete the last row of the unit
-    const remainder = practiceUnit.length % gridsPerRow;
+    const remainder = practiceUnitGrids.length % gridsPerRow;
     if (remainder > 0) {
-        const fillerCount = gridsPerRow - remainder;
-        for (let i = 0; i < fillerCount; i++) {
-            practiceUnit.push(
-                <CharacterGrid
-                    key={`fill-${char}-${i}`}
-                    char={char}
-                    details={null}
-                    gridType={settings.gridType}
-                    showPinyin={false}
-                    isTracing={true}
-                />
-            );
-        }
+      const fillerCount = gridsPerRow - remainder;
+      for (let i = 0; i < fillerCount; i++) {
+        practiceUnitGrids.push(
+          <CharacterGrid
+            key={`fill-${char}-${i}`}
+            char={char}
+            details={null}
+            gridType={settings.gridType}
+            showPinyin={false}
+            isTracing={true}
+          />
+        );
+      }
     }
     
     // Repeat the entire practice unit twice.
-    const allGrids = [...practiceUnit, ...practiceUnit];
+    const allGrids = [...practiceUnitGrids, ...practiceUnitGrids];
 
     const rows = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
-        const rowGrids = allGrids.slice(i, i + gridsPerRow);
-        rows.push(
-            <div key={`stroke-row-${char}-${i / gridsPerRow}`} className={cn(
-              "grid gap-2",
-              `grid-cols-${gridsPerRow}`
-            )}>
-                {rowGrids}
-            </div>
-        );
+      const rowGrids = allGrids.slice(i, i + gridsPerRow);
+      rows.push(
+        <div key={`stroke-row-${char}-${i / gridsPerRow}`} className={cn(
+            "grid w-full gap-2",
+            `grid-cols-${gridsPerRow}`
+        )}>
+            {rowGrids}
+        </div>
+      );
     }
-
     return rows;
   };
   
