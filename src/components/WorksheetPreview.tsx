@@ -68,78 +68,78 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0 || gridsPerRow === 0) {
-        return null;
+      return null;
     }
-
-    // Generate the full sequence of stroke practice grids for one character
-    const fullSequence = [];
+  
+    const allStrokeGrids = [];
     for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
-        fullSequence.push(
-            <TracingCharacterGrid
-              key={`stroke-${char}-${strokeIndex}`}
-              strokes={strokes}
-              gridType={settings.gridType}
-              highlightStroke={strokeIndex}
-            />
-        );
+      allStrokeGrids.push(
+        <TracingCharacterGrid
+          key={`stroke-${char}-${strokeIndex}`}
+          strokes={strokes}
+          gridType={settings.gridType}
+          highlightStroke={strokeIndex}
+        />
+      );
     }
+  
+    const rows = [];
     
-    // Fill the rest of the row with tracing characters
-    const tracingCharsNeeded = gridsPerRow - strokeCount;
-    for (let i = 0; i < tracingCharsNeeded; i++) {
-        fullSequence.push(
-             <CharacterGrid
-                key={`tracing-fill-${char}-${i}`}
+    // Case 1: Stroke count is greater than grids per row (e.g., '楷')
+    if (strokeCount > gridsPerRow) {
+      for (let i = 0; i < strokeCount; i += gridsPerRow) {
+        const rowGrids = allStrokeGrids.slice(i, i + gridsPerRow);
+        
+        // If it's the last row for this character's strokes and it's not full
+        if (i + gridsPerRow > strokeCount) {
+          const remainingGridsInRow = gridsPerRow - rowGrids.length;
+          for(let j = 0; j < remainingGridsInRow; j++) {
+            rowGrids.push(
+              <CharacterGrid
+                key={`last-row-fill-${char}-${j}`}
                 char={char}
                 details={null}
                 gridType={settings.gridType}
                 showPinyin={false}
                 isTracing={true}
-            />
-        )
-    }
-    
-    const rows = [];
-    // If strokeCount > gridsPerRow, wrap the stroke practice grids.
-    if (strokeCount > gridsPerRow) {
-        for (let i = 0; i < strokeCount; i += gridsPerRow) {
-            const rowGrids = fullSequence.slice(i, i + gridsPerRow);
-            
-            // If it's the last row and it's not full, fill it with tracing characters
-            if (i + gridsPerRow > strokeCount) {
-                const remainingGrids = gridsPerRow - (strokeCount % gridsPerRow);
-                for(let j = 0; j < remainingGrids; j++) {
-                     rowGrids.push(
-                        <CharacterGrid
-                            key={`last-row-fill-${char}-${j}`}
-                            char={char}
-                            details={null}
-                            gridType={settings.gridType}
-                            showPinyin={false}
-                            isTracing={true}
-                        />
-                    );
-                }
-            }
-             rows.push(
-                <div key={`stroke-row-${char}-${i/gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                    {rowGrids.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i/gridsPerRow}`}))}
-                </div>
+              />
             );
+          }
         }
-
-    } else { // if strokeCount <= gridsPerRow, show stroke practice then fill with tracing
-        // We'll create 2 rows of this practice sequence
-        for (let i = 0; i < 2; i++) {
-            rows.push(
-                <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
-                    {fullSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
-                </div>
-            );
-        }
+        
+        rows.push(
+          <div key={`stroke-row-${char}-${i/gridsPerRow}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+            {rowGrids}
+          </div>
+        );
+      }
+    } else {
+      // Case 2: Stroke count is less than or equal to grids per row (e.g., '体')
+      const singleRowSequence = [...allStrokeGrids];
+      const tracingCharsNeeded = gridsPerRow - strokeCount;
+      for (let i = 0; i < tracingCharsNeeded; i++) {
+        singleRowSequence.push(
+          <CharacterGrid
+            key={`tracing-fill-${char}-${i}`}
+            char={char}
+            details={null}
+            gridType={settings.gridType}
+            showPinyin={false}
+            isTracing={true}
+          />
+        );
+      }
+      
+      // Repeat this sequence for 2 rows as per the desired behavior
+      for (let i = 0; i < 2; i++) {
+        rows.push(
+          <div key={`stroke-row-${char}-${i}`} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, minmax(0, 1fr))` }}>
+            {singleRowSequence.map((grid, index) => React.cloneElement(grid, { key: `${grid.key}-row-${i}` }))}
+          </div>
+        );
+      }
     }
-
-
+  
     return rows;
   }
 
