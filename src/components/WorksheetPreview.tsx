@@ -64,51 +64,67 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
   const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
     if (strokeCount === 0 || settings.tracingRows === 0) return null;
-
+  
     // 1. Create a "practice unit" template: a full sequence of stroke practice grids.
     const practiceUnitTemplate: React.ReactNode[] = [];
     for (let i = 0; i < strokeCount; i++) {
-        practiceUnitTemplate.push(
-            <TracingCharacterGrid
-                key={`stroke-${char}-${i}`}
-                strokes={strokes}
-                gridType={settings.gridType}
-                highlightStroke={i}
-            />
-        );
+      practiceUnitTemplate.push(
+        <TracingCharacterGrid
+          key={`stroke-${char}-${i}`}
+          strokes={strokes}
+          gridType={settings.gridType}
+          highlightStroke={i}
+        />
+      );
     }
-    
-    const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
+  
+    // 2. Fill the rest of the last row of the unit with tracing grids.
     const unitLastRowGridCount = strokeCount % gridsPerRow || gridsPerRow;
     const unitLastRowFillerCount = gridsPerRow - unitLastRowGridCount;
-
-    // Add filler grids to the template to complete the last row of the unit.
     for (let i = 0; i < unitLastRowFillerCount; i++) {
-        practiceUnitTemplate.push(
-            <CharacterGrid
-                key={`fill-${char}-${i}`}
-                char={char}
-                details={null}
-                gridType={settings.gridType}
-                showPinyin={false}
-                isTracing={true}
-            />
-        );
-    }
-
-    // 2. Calculate how many times the whole unit can be repeated.
-    const repeatCount = Math.floor(settings.tracingRows / unitRowCount);
-    if (repeatCount === 0) return null;
-
-    // 3. Build the final list of all grids by repeating the unit template.
-    const allGrids: React.ReactNode[] = [];
-    for (let i = 0; i < repeatCount; i++) {
-        allGrids.push(...practiceUnitTemplate.map((grid, index) => 
-            React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${(grid as React.ReactElement).key}` })
-        ));
+      practiceUnitTemplate.push(
+        <CharacterGrid
+          key={`fill-${char}-${i}`}
+          char={char}
+          details={null}
+          gridType={settings.gridType}
+          showPinyin={false}
+          isTracing={true}
+        />
+      );
     }
     
-    // 4. Slice all grids into rows for final rendering.
+    // 3. Calculate how many times this unit can be repeated.
+    const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
+    const repeatCount = Math.floor(settings.tracingRows / unitRowCount);
+    if (repeatCount === 0) return null;
+    
+    // 4. Build the final list of all grids by repeating the unit template.
+    const allGrids: React.ReactNode[] = [];
+    for (let i = 0; i < repeatCount; i++) {
+      allGrids.push(...practiceUnitTemplate.map((grid, index) => 
+        React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${index}` })
+      ));
+    }
+  
+    // 5. Add full tracing rows for the remaining space.
+    const tracingGrid = (
+      <CharacterGrid
+        char={char}
+        details={null}
+        gridType={settings.gridType}
+        showPinyin={false}
+        isTracing={true}
+      />
+    );
+    const remainingRows = settings.tracingRows - (unitRowCount * repeatCount);
+    for(let i=0; i<remainingRows; i++){
+       for(let j=0; j<gridsPerRow; j++) {
+         allGrids.push(React.cloneElement(tracingGrid, { key: `trace-grid-${i}-${j}` }));
+       }
+    }
+  
+    // 6. Slice all grids into rows for final rendering.
     const rows: React.ReactNode[] = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
         const rowGrids = allGrids.slice(i, i + gridsPerRow);
@@ -122,31 +138,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             </div>
         );
     }
-
-    // 5. Add full tracing rows
-    const tracingGrid = (
-      <CharacterGrid
-        char={char}
-        details={null}
-        gridType={settings.gridType}
-        showPinyin={false}
-        isTracing={true}
-      />
-    );
-    const remainingRows = settings.tracingRows - (unitRowCount * repeatCount);
-    for(let i=0; i<remainingRows; i++){
-       rows.push(
-            <div 
-                key={`tracing-row-${char}-${i}`} 
-                className="grid w-full gap-2"
-                style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
-            >
-                {Array.from({ length: gridsPerRow }).map((_, j) => React.cloneElement(tracingGrid, { key: `trace-grid-${i}-${j}` }))}
-            </div>
-        );
-    }
-
-
+  
     return rows;
   };
   
