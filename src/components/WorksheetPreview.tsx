@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { CharacterGrid } from "./CharacterGrid";
 import { getCharacterData } from "@/lib/actions";
@@ -52,6 +52,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       fetchDetails();
     } else {
       setCharacterDataMap(new Map());
+      setIsLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uniqueChars]);
@@ -69,8 +70,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         return null;
     }
 
-    const singleRowSequence = [];
     // Create one sequence of stroke-by-stroke practice
+    const singleRowSequence = [];
     for (let strokeIndex = 0; strokeIndex < strokeCount; strokeIndex++) {
         singleRowSequence.push(
             <TracingCharacterGrid
