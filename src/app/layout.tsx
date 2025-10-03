@@ -3,8 +3,8 @@ import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: '姓名字帖生成器',
-  description: '为姓名生成可打印的练习字帖',
+  title: '姓名笔顺字帖',
+  description: '为姓名生成可打印的笔顺练习字帖',
 };
 
 export default function RootLayout({

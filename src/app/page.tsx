@@ -18,7 +18,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-secondary/50 dark:bg-background text-foreground font-body">
       <header className="py-4 px-6 border-b bg-background shadow-sm sticky top-0 z-10 no-print">
-        <h1 className="text-2xl font-bold font-headline">姓名字帖生成器</h1>
+        <h1 className="text-2xl font-bold font-headline">姓名笔顺字帖</h1>
         <p className="text-muted-foreground">Name Practice Worksheet Generator</p>
       </header>
       <main className="flex flex-col lg:flex-row gap-8 p-4 sm:p-6 lg:p-8">
