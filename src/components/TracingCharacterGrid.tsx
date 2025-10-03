@@ -38,20 +38,20 @@ export function TracingCharacterGrid({
   return (
     <div className={cn(
       "flex flex-col items-center", 
-      isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full'
+      isExample ? 'w-24 h-24 flex-shrink-0' : 'w-full'
     )}>
       {!isExample && (
-         <div className="h-8 w-full relative mb-1">
+         <div className="h-6 w-full relative mb-0.5">
           {showPinyin && (
             <>
-              <div className="absolute text-center w-full text-sm text-muted-foreground">{pinyin}</div>
+              <div className="absolute text-center w-full text-xs text-muted-foreground">{pinyin}</div>
               <PinyinGrid pinyin={pinyin} show={true} />
             </>
           )}
         </div>
       )}
       <div className={cn(
-          "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
+          "relative w-full aspect-square border border-muted-foreground/30 bg-background"
         )}>
         <GridPattern className="absolute inset-0 w-full h-full" />
         <svg

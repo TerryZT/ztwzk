@@ -181,7 +181,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         rows.push(
             <div 
                 key={`practice-row-${char}-${i / gridsPerRow}`} 
-                className="grid w-full gap-2"
+                className="grid w-full gap-1"
                 style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
             >
                 {rowGrids}
@@ -189,7 +189,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
     }
 
-    return <div className="space-y-2">{rows}</div>;
+    return <div className="space-y-1">{rows}</div>;
 };
 
   return (
@@ -209,9 +209,9 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       </div>
 
       <div id="printable-area" className="printable-area">
-        <div className="w-full bg-background shadow-lg rounded-md border p-4 sm:p-8 worksheet-page">
+        <div className="w-full bg-background shadow-lg rounded-md border p-4 sm:p-6 worksheet-page">
            {uniqueChars.length > 0 ? (
-            <div className="space-y-8">
+            <div className="space-y-4">
               {uniqueChars.map(char => {
                   const data = characterDataMap.get(char);
                   
@@ -231,8 +231,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   
                   return (
                     <React.Fragment key={char}>
-                      <div className="space-y-4 pb-4 border-b last:border-b-0 break-inside-avoid-page">
-                          <div className="flex gap-4 items-start">
+                      <div className="space-y-2 pb-2 border-b last:border-b-0 break-inside-avoid-page">
+                          <div className="flex gap-4 items-center">
                              <TracingCharacterGrid
                                   strokes={strokes}
                                   gridType={settings.gridType}
