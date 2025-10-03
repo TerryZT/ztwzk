@@ -231,7 +231,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   
                   return (
                     <React.Fragment key={char}>
-                      <div className="space-y-4 pb-4 border-b last:border-b-0">
+                      <div className="space-y-4 pb-4 border-b last:border-b-0 break-inside-avoid-page">
                           <div className="flex gap-4 items-start">
                              <TracingCharacterGrid
                                   strokes={strokes}
@@ -258,5 +258,3 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     </div>
   );
 }
-
-
