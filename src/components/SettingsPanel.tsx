@@ -34,7 +34,7 @@ export function SettingsPanel({ settings, setSettings }: SettingsPanelProps) {
           <Label>每行格子数 ({settings.gridCount})</Label>
           <Slider
             min={4}
-            max={10}
+            max={16}
             step={1}
             value={[settings.gridCount]}
             onValueChange={([value]) => setSettings({ ...settings, gridCount: value })}
@@ -45,7 +45,7 @@ export function SettingsPanel({ settings, setSettings }: SettingsPanelProps) {
           <Label>描字行数 ({settings.tracingRows})</Label>
           <Slider
             min={0}
-            max={5}
+            max={12}
             step={1}
             value={[settings.tracingRows]}
             onValueChange={([value]) => setSettings({ ...settings, tracingRows: value })}
