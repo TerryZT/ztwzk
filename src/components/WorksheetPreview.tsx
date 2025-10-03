@@ -121,72 +121,101 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }
   };
   
-  const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number, details: CharacterDetails) => {
-    if (strokeCount === 0 || settings.tracingRows === 0) return null;
+  const renderPracticeGrids = (char: string, strokes: string[], details: CharacterDetails) => {
+    const strokeCount = strokes.length;
+    const gridsPerRow = settings.gridCount;
+    const totalTracingRows = settings.tracingRows;
   
-    // 1. Create a single, complete "practice unit" template.
-    const practiceUnitTemplate: React.ReactNode[] = [];
-    
-    // Add stroke-by-stroke grids
+    if (strokeCount === 0) {
+        // If there are no strokes, just render tracing rows
+        const tracingGrids = Array.from({ length: gridsPerRow * totalTracingRows }).map((_, i) => (
+             <TracingCharacterGrid
+                key={`trace-only-${char}-${i}`}
+                strokes={strokes}
+                gridType={settings.gridType}
+                isTracing={true}
+                showPinyin={settings.showPinyin}
+                pinyin={details.pinyin[0]}
+            />
+        ));
+        
+        const rows = [];
+        for (let i = 0; i < tracingGrids.length; i += gridsPerRow) {
+            rows.push(
+                <div 
+                    key={`trace-only-row-${char}-${i / gridsPerRow}`} 
+                    className="grid w-full gap-2"
+                    style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
+                >
+                    {tracingGrids.slice(i, i + gridsPerRow)}
+                </div>
+            );
+        }
+        return rows;
+    }
+
+    const allGrids: React.ReactNode[] = [];
+  
+    // 1. Stroke-by-stroke practice
     for (let i = 0; i < strokeCount; i++) {
-      practiceUnitTemplate.push(
+      allGrids.push(
         <TracingCharacterGrid
           key={`stroke-by-stroke-${char}-${i}`}
           strokes={strokes}
           gridType={settings.gridType}
           highlightStroke={i}
+          showPinyin={settings.showPinyin}
+          pinyin={details.pinyin[0]}
         />
       );
     }
-
-    // Determine how many rows the stroke-by-stroke unit occupies.
-    const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
+  
+    // 2. Fill the rest of the stroke-by-stroke rows with tracing grids
+    const strokePracticeRows = Math.ceil(strokeCount / gridsPerRow);
+    const totalStrokePracticeGrids = strokePracticeRows * gridsPerRow;
+    const remainingGridsInStrokeSection = totalStrokePracticeGrids - strokeCount;
     
-    // Calculate the number of empty slots in the last row of the unit.
-    const lastRowGridCount = strokeCount % gridsPerRow;
-    const emptySlotsInUnit = lastRowGridCount === 0 ? 0 : gridsPerRow - lastRowGridCount;
-    
-    // Fill the rest of the last row of the unit with tracing grids.
-    for (let i = 0; i < emptySlotsInUnit; i++) {
-      practiceUnitTemplate.push(
+    for (let i = 0; i < remainingGridsInStrokeSection; i++) {
+      allGrids.push(
         <TracingCharacterGrid
-          key={`unit-fill-${char}-${i}`}
+          key={`stroke-fill-${char}-${i}`}
           strokes={strokes}
           gridType={settings.gridType}
           isTracing={true}
+          showPinyin={settings.showPinyin}
+          pinyin={details.pinyin[0]}
         />
       );
     }
 
-    // Now, let's create the final set of grids to be rendered based on tracingRows.
-    // The total number of grids should be tracingRows * gridsPerRow.
-    const totalGrids = settings.tracingRows * gridsPerRow;
-    const finalGrids: React.ReactNode[] = [];
-
-    // Repeat the practice unit template until we fill the required number of grids.
-    for (let i = 0; i < totalGrids; i++) {
-        finalGrids.push(
-            React.cloneElement(
-                practiceUnitTemplate[i % practiceUnitTemplate.length] as React.ReactElement, 
-                { key: `final-grid-${char}-${i}` }
-            )
+    // 3. Add the dedicated tracing rows
+    const totalPureTracingGrids = gridsPerRow * totalTracingRows;
+    for (let i = 0; i < totalPureTracingGrids; i++) {
+        allGrids.push(
+            <TracingCharacterGrid
+                key={`pure-trace-${char}-${i}`}
+                strokes={strokes}
+                gridType={settings.gridType}
+                isTracing={true}
+                showPinyin={settings.showPinyin}
+                pinyin={details.pinyin[0]}
+            />
         );
     }
-
   
-    // Slice all grids into rows for final rendering.
-    const rows: React.ReactNode[] = [];
-    for (let i = 0; i < finalGrids.length; i += gridsPerRow) {
-        const rowGrids = finalGrids.slice(i, i + gridsPerRow);
-        rows.push(
-            <div 
-                key={`stroke-row-${char}-${i / gridsPerRow}`} 
-                className="grid w-full gap-2"
-                style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
-            >
-                {rowGrids}
-            </div>
-        );
+    // 4. Slice all grids into rows for final rendering
+    const rows = [];
+    for (let i = 0; i < allGrids.length; i += gridsPerRow) {
+      const rowGrids = allGrids.slice(i, i + gridsPerRow);
+      rows.push(
+        <div 
+            key={`practice-row-${char}-${i / gridsPerRow}`} 
+            className="grid w-full gap-2"
+            style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
+        >
+            {rowGrids}
+        </div>
+      );
     }
   
     return rows;
@@ -234,7 +263,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   const { details, strokesData } = data;
                   const strokes = strokesData?.strokes || [];
                   const strokeCount = strokes.length;
-                  const gridsPerRow = settings.gridCount;
                   
                   return (
                     <div key={char} className="space-y-2 border-b last:border-b-0 pb-4">
@@ -249,22 +277,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                             </div>
                         </div>
                         
-                        <div className="grid w-full gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}>
-                            {Array.from({ length: settings.gridCount * settings.tracingRows }).map((_, index) => {
-                                const strokeIndex = index % (strokeCount + 1);
-                                return (
-                                    <TracingCharacterGrid
-                                        key={`${char}-trace-${index}`}
-                                        strokes={strokes}
-                                        gridType={settings.gridType}
-                                        isTracing={strokeIndex === strokeCount}
-                                        highlightStroke={strokeIndex < strokeCount ? strokeIndex : -1}
-                                        showPinyin={settings.showPinyin}
-                                        pinyin={details.pinyin[0]}
-                                    />
-                                );
-                            })}
-                        </div>
+                        {renderPracticeGrids(char, strokes, details)}
 
                     </div>
                   )
@@ -280,3 +293,4 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     </div>
   );
 }
+
