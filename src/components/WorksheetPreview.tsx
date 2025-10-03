@@ -3,7 +3,6 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { CharacterGrid } from "./CharacterGrid";
 import { getCharacterData } from "@/lib/actions";
 import type { Settings, CharacterDetails, StrokeSistine } from "@/lib/types";
 import { Printer, Loader2, Download } from "lucide-react";
@@ -159,42 +158,26 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       );
     }
 
-    const gridsInFullUnit = practiceUnitTemplate.length;
-    const rowsInFullUnit = Math.ceil(gridsInFullUnit / gridsPerRow);
+    // Now, let's create the final set of grids to be rendered based on tracingRows.
+    // The total number of grids should be tracingRows * gridsPerRow.
+    const totalGrids = settings.tracingRows * gridsPerRow;
+    const finalGrids: React.ReactNode[] = [];
 
-    if (rowsInFullUnit > settings.tracingRows) {
-       // If the single unit is already larger than the allowed rows,
-       // render just the stroke-by-stroke part without filling.
-        const strokeGridsOnly = practiceUnitTemplate.slice(0, strokeCount);
-        const rows: React.ReactNode[] = [];
-        for (let i = 0; i < strokeGridsOnly.length; i += gridsPerRow) {
-            const rowGrids = strokeGridsOnly.slice(i, i + gridsPerRow);
-            rows.push(
-                <div 
-                    key={`stroke-row-truncated-${char}-${i / gridsPerRow}`} 
-                    className="grid w-full gap-2"
-                    style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
-                >
-                    {rowGrids}
-                </div>
-            );
-        }
-        return rows;
+    // Repeat the practice unit template until we fill the required number of grids.
+    for (let i = 0; i < totalGrids; i++) {
+        finalGrids.push(
+            React.cloneElement(
+                practiceUnitTemplate[i % practiceUnitTemplate.length] as React.ReactElement, 
+                { key: `final-grid-${char}-${i}` }
+            )
+        );
     }
 
-    const repeatCount = Math.floor(settings.tracingRows / rowsInFullUnit);
-    
-    const allGrids: React.ReactNode[] = [];
-    for (let i = 0; i < repeatCount; i++) {
-        allGrids.push(...practiceUnitTemplate.map((grid, index) => 
-            React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${index}` })
-        ));
-    }
   
-    // 5. Slice all grids into rows for final rendering.
+    // Slice all grids into rows for final rendering.
     const rows: React.ReactNode[] = [];
-    for (let i = 0; i < allGrids.length; i += gridsPerRow) {
-        const rowGrids = allGrids.slice(i, i + gridsPerRow);
+    for (let i = 0; i < finalGrids.length; i += gridsPerRow) {
+        const rowGrids = finalGrids.slice(i, i + gridsPerRow);
         rows.push(
             <div 
                 key={`stroke-row-${char}-${i / gridsPerRow}`} 
@@ -256,15 +239,14 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                   return (
                     <div key={char} className="space-y-2 border-b last:border-b-0 pb-4">
                         <div className="flex gap-4 items-start">
-                           <CharacterGrid
-                                char={char}
-                                details={details}
+                           <TracingCharacterGrid
+                                strokes={strokes}
                                 gridType={settings.gridType}
-                                showPinyin={settings.showPinyin}
-                                isTracing={false}
                                 isExample={true}
                             />
-                            {details && <CharacterInfo details={details} strokeCount={strokeCount} />}
+                            <div className="flex-1">
+                                {details && <CharacterInfo details={details} strokeCount={strokeCount} showPinyin={settings.showPinyin} />}
+                            </div>
                         </div>
                         
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}

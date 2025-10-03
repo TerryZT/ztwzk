@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 interface TracingCharacterGridProps {
   strokes: string[];
   gridType: GridType;
-  highlightStroke?: number; // Made optional for tracing-only mode
+  highlightStroke?: number;
   isTracing?: boolean;
+  isExample?: boolean;
 }
 
 const GridComponents = {
@@ -18,14 +19,20 @@ const GridComponents = {
   "hui-gong-ge": HuiGongGe,
 };
 
-export function TracingCharacterGrid({ strokes, gridType, highlightStroke = -1, isTracing = false }: TracingCharacterGridProps) {
+export function TracingCharacterGrid({ 
+  strokes, 
+  gridType, 
+  highlightStroke = -1, 
+  isTracing = false, 
+  isExample = false 
+}: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
-  const yOffset = -900; // Adjustment to center the character vertically
+  const yOffset = -900;
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="h-6" /> {/* Placeholder for pinyin */}
+    <div className={cn("flex flex-col items-center", isExample && 'w-32 h-32 flex-shrink-0')}>
+      {!isExample && <div className="h-6" />} {/* Placeholder for pinyin for non-example grids */}
       <div className={cn(
           "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
         )}>
@@ -41,6 +48,12 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke = -1, 
                 d={strokes.join(' ')}
                 fill="hsl(var(--muted-foreground) / 0.15)"
                 className="tracing-char"
+              />
+            ) : isExample ? (
+              // Mode 3: Render the full character in black for the example
+              <path
+                d={strokes.join(' ')}
+                fill="hsl(var(--foreground))"
               />
             ) : (
               // Mode 2: Render stroke-by-stroke animation
@@ -73,7 +86,7 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke = -1, 
           </g>
         </svg>
       </div>
-       <div className="h-6 w-full" /> {/* Placeholder for details */}
+      {!isExample && <div className="h-6 w-full" />} {/* Placeholder for details for non-example grids */}
     </div>
   );
 }
