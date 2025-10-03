@@ -30,8 +30,7 @@ export function TracingCharacterGrid({
   const viewBoxSize = 1024;
   
   return (
-    <div className={cn("flex flex-col items-center", isExample && 'w-32 h-32 flex-shrink-0')}>
-      {!isExample && <div className="h-6" />} {/* Placeholder for pinyin for non-example grids */}
+    <div className={cn("flex flex-col items-center", isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full')}>
       <div className={cn(
           "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
         )}>
@@ -85,7 +84,8 @@ export function TracingCharacterGrid({
           </g>
         </svg>
       </div>
-      {!isExample && <div className="h-6 w-full" />} {/* Placeholder for details for non-example grids */}
+      {/* Placeholder for details for non-example grids. This helps align rows. */}
+      {!isExample && <div className="h-6 w-full" />} 
     </div>
   );
 }
