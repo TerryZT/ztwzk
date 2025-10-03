@@ -12,7 +12,6 @@ interface TracingCharacterGridProps {
   highlightStroke?: number;
   isTracing?: boolean;
   isExample?: boolean;
-  pinyin?: string;
   showPinyin?: boolean;
 }
 
@@ -28,15 +27,17 @@ export function TracingCharacterGrid({
   highlightStroke = -1, 
   isTracing = false, 
   isExample = false,
-  pinyin,
   showPinyin = false,
 }: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
   
   return (
-    <div className={cn("flex flex-col items-center", isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full')}>
-       <PinyinGrid pinyin={pinyin} show={!isExample && showPinyin} />
+    <div className={cn(
+      "flex flex-col items-center", 
+      isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full'
+    )}>
+       <PinyinGrid show={!isExample && showPinyin} />
       <div className={cn(
           "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
         )}>

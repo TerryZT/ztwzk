@@ -126,7 +126,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
     // 1. Create a single, complete "practice unit" template.
     const practiceUnitTemplate: React.ReactNode[] = [];
-    const pinyin = details.pinyin?.[0];
     
     // Add stroke-by-stroke grids
     for (let i = 0; i < strokeCount; i++) {
@@ -136,7 +135,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
           strokes={strokes}
           gridType={settings.gridType}
           highlightStroke={i}
-          pinyin={pinyin}
           showPinyin={settings.showPinyin}
         />
       );
@@ -157,7 +155,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
           strokes={strokes}
           gridType={settings.gridType}
           isTracing={true}
-          pinyin={pinyin}
           showPinyin={settings.showPinyin}
         />
       );
@@ -250,10 +247,10 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 isExample={true}
                             />
                             <div className="flex-1">
-                                <CharacterInfo details={details} strokeCount={strokeCount} />
+                                <CharacterInfo details={details} strokeCount={strokeCount} showPinyin={settings.showPinyin} />
                             </div>
                         </div>
-                        <div className="h-6" />
+                        
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow, details)}
 
                     </div>

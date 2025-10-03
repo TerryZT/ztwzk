@@ -2,21 +2,20 @@
 import { cn } from "@/lib/utils";
 
 interface PinyinGridProps {
-  pinyin?: string;
   show?: boolean;
 }
 
-export function PinyinGrid({ pinyin, show = false }: PinyinGridProps) {
+export function PinyinGrid({ show = false }: PinyinGridProps) {
   if (!show) {
     return <div className="h-6" />;
   }
 
   return (
     <div className="h-6 w-full relative mb-1">
-      {/* Pinyin text */}
+      {/* Pinyin text is now handled in CharacterInfo to avoid PDF rendering issues */}
       <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center">
         <span className="text-sm text-muted-foreground">
-          {pinyin}
+          {/* Pinyin text removed from here */}
         </span>
       </div>
 
