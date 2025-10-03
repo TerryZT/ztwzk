@@ -135,7 +135,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
           strokes={strokes}
           gridType={settings.gridType}
           highlightStroke={i}
-          showPinyin={settings.showPinyin}
         />
       );
     }
@@ -155,7 +154,6 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
           strokes={strokes}
           gridType={settings.gridType}
           isTracing={true}
-          showPinyin={settings.showPinyin}
         />
       );
     }
@@ -247,11 +245,26 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 isExample={true}
                             />
                             <div className="flex-1">
-                                <CharacterInfo details={details} strokeCount={strokeCount} showPinyin={settings.showPinyin} />
+                                <CharacterInfo details={details} strokeCount={strokeCount} />
                             </div>
                         </div>
                         
-                        {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow, details)}
+                        <div className="grid w-full gap-2" style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}>
+                            {Array.from({ length: settings.gridCount * settings.tracingRows }).map((_, index) => {
+                                const strokeIndex = index % (strokeCount + 1);
+                                return (
+                                    <TracingCharacterGrid
+                                        key={`${char}-trace-${index}`}
+                                        strokes={strokes}
+                                        gridType={settings.gridType}
+                                        isTracing={strokeIndex === strokeCount}
+                                        highlightStroke={strokeIndex < strokeCount ? strokeIndex : -1}
+                                        showPinyin={settings.showPinyin}
+                                        pinyin={details.pinyin[0]}
+                                    />
+                                );
+                            })}
+                        </div>
 
                     </div>
                   )

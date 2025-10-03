@@ -2,10 +2,11 @@
 import { cn } from "@/lib/utils";
 
 interface PinyinGridProps {
+  pinyin: string;
   show?: boolean;
 }
 
-export function PinyinGrid({ show = false }: PinyinGridProps) {
+export function PinyinGrid({ pinyin, show = false }: PinyinGridProps) {
   if (!show) {
     return <div className="h-6" />;
   }

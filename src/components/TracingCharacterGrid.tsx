@@ -13,6 +13,7 @@ interface TracingCharacterGridProps {
   isTracing?: boolean;
   isExample?: boolean;
   showPinyin?: boolean;
+  pinyin?: string;
 }
 
 const GridComponents = {
@@ -28,16 +29,27 @@ export function TracingCharacterGrid({
   isTracing = false, 
   isExample = false,
   showPinyin = false,
+  pinyin = "",
 }: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
+  const yOffset = -900;
   
   return (
     <div className={cn(
       "flex flex-col items-center", 
       isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full'
     )}>
-       <PinyinGrid show={!isExample && showPinyin} />
+      {!isExample && (
+         <div className="h-8 w-full relative mb-1">
+          {showPinyin && (
+            <>
+              <div className="absolute text-center w-full text-sm text-muted-foreground">{pinyin}</div>
+              <PinyinGrid pinyin={pinyin} show={true} />
+            </>
+          )}
+        </div>
+      )}
       <div className={cn(
           "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
         )}>
@@ -46,7 +58,7 @@ export function TracingCharacterGrid({
           className="absolute inset-0 w-full h-full"
           viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
-          <g transform="scale(1, -1) translate(0, -900)">
+          <g transform={`scale(1, -1) translate(0, ${yOffset})`}>
             {isTracing ? (
               // Mode 1: Render the full character for tracing
               <path
