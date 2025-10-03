@@ -28,6 +28,7 @@ export function TracingCharacterGrid({
 }: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
+  const yOffset = -900;
   
   return (
     <div className={cn("flex flex-col items-center", isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full')}>
@@ -39,7 +40,7 @@ export function TracingCharacterGrid({
           className="absolute inset-0 w-full h-full"
           viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
-          <g transform={`scale(1, -1) translate(0, -${viewBoxSize})`}>
+          <g transform={`scale(1, -1) translate(0, ${yOffset})`}>
             {isTracing ? (
               // Mode 1: Render the full character for tracing
               <path
