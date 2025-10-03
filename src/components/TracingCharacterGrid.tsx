@@ -4,6 +4,7 @@
 import type { GridType } from "@/lib/types";
 import { TianZiGe, MiZiGe, HuiGongGe } from "./GridPatterns";
 import { cn } from "@/lib/utils";
+import { PinyinGrid } from "./PinyinGrid";
 
 interface TracingCharacterGridProps {
   strokes: string[];
@@ -35,9 +36,7 @@ export function TracingCharacterGrid({
   
   return (
     <div className={cn("flex flex-col items-center", isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full')}>
-       <div className="h-6 flex items-center justify-center text-sm text-muted-foreground">
-        {!isExample && showPinyin && pinyin}
-      </div>
+       <PinyinGrid pinyin={pinyin} show={!isExample && showPinyin} />
       <div className={cn(
           "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
         )}>
