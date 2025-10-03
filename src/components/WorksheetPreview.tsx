@@ -127,43 +127,65 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
     // 1. Create a single, complete "practice unit" template.
     const practiceUnitTemplate: React.ReactNode[] = [];
+    
     // Add stroke-by-stroke grids
     for (let i = 0; i < strokeCount; i++) {
       practiceUnitTemplate.push(
         <TracingCharacterGrid
-          key={`stroke-${char}-${i}`}
+          key={`stroke-by-stroke-${char}-${i}`}
           strokes={strokes}
           gridType={settings.gridType}
           highlightStroke={i}
         />
       );
     }
-    // Fill the rest of the last row of the unit with tracing grids.
-    const gridsInUnit = practiceUnitTemplate.length;
-    const remainingInLastRow = gridsPerRow - (gridsInUnit % gridsPerRow || gridsPerRow);
-    for (let i = 0; i < remainingInLastRow; i++) {
-        practiceUnitTemplate.push(
-            <CharacterGrid
-              key={`fill-${char}-${i}`}
-              char={char}
-              details={null}
-              gridType={settings.gridType}
-              showPinyin={false}
-              isTracing={true}
-            />
-        );
-    }
+
+    // Determine how many rows the stroke-by-stroke unit occupies.
+    const unitRowCount = Math.ceil(strokeCount / gridsPerRow);
     
-    const singleUnitRowCount = Math.ceil(practiceUnitTemplate.length / gridsPerRow);
+    // Calculate the number of empty slots in the last row of the unit.
+    const lastRowGridCount = strokeCount % gridsPerRow;
+    const emptySlotsInUnit = lastRowGridCount === 0 ? 0 : gridsPerRow - lastRowGridCount;
+    
+    // Fill the rest of the last row of the unit with tracing grids.
+    for (let i = 0; i < emptySlotsInUnit; i++) {
+      practiceUnitTemplate.push(
+        <TracingCharacterGrid
+          key={`unit-fill-${char}-${i}`}
+          strokes={strokes}
+          gridType={settings.gridType}
+          isTracing={true}
+        />
+      );
+    }
 
-    if(singleUnitRowCount > settings.tracingRows) return null;
+    const gridsInFullUnit = practiceUnitTemplate.length;
+    const rowsInFullUnit = Math.ceil(gridsInFullUnit / gridsPerRow);
 
-    const repeatCount = Math.floor(settings.tracingRows / singleUnitRowCount);
+    if (rowsInFullUnit > settings.tracingRows) {
+       // If the single unit is already larger than the allowed rows,
+       // render just the stroke-by-stroke part without filling.
+        const strokeGridsOnly = practiceUnitTemplate.slice(0, strokeCount);
+        const rows: React.ReactNode[] = [];
+        for (let i = 0; i < strokeGridsOnly.length; i += gridsPerRow) {
+            const rowGrids = strokeGridsOnly.slice(i, i + gridsPerRow);
+            rows.push(
+                <div 
+                    key={`stroke-row-truncated-${char}-${i / gridsPerRow}`} 
+                    className="grid w-full gap-2"
+                    style={{ gridTemplateColumns: `repeat(${gridsPerRow}, 1fr)` }}
+                >
+                    {rowGrids}
+                </div>
+            );
+        }
+        return rows;
+    }
 
-    // 4. Build the final list of all grids by repeating the unit template.
+    const repeatCount = Math.floor(settings.tracingRows / rowsInFullUnit);
+    
     const allGrids: React.ReactNode[] = [];
     for (let i = 0; i < repeatCount; i++) {
-        // Clone elements to ensure unique keys for each repetition
         allGrids.push(...practiceUnitTemplate.map((grid, index) => 
             React.cloneElement(grid as React.ReactElement, { key: `rep-${i}-${index}` })
         ));

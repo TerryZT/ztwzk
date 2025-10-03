@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 interface TracingCharacterGridProps {
   strokes: string[];
   gridType: GridType;
-  highlightStroke: number;
+  highlightStroke?: number; // Made optional for tracing-only mode
+  isTracing?: boolean;
 }
 
 const GridComponents = {
@@ -17,7 +18,7 @@ const GridComponents = {
   "hui-gong-ge": HuiGongGe,
 };
 
-export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: TracingCharacterGridProps) {
+export function TracingCharacterGrid({ strokes, gridType, highlightStroke = -1, isTracing = false }: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
   const yOffset = -900; // Adjustment to center the character vertically
@@ -34,28 +35,40 @@ export function TracingCharacterGrid({ strokes, gridType, highlightStroke }: Tra
           viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
           <g transform={`scale(1, -1) translate(0, ${yOffset})`}>
-            {/* Base character in light grey */}
-            {strokes.map((stroke, i) => (
+            {isTracing ? (
+              // Mode 1: Render the full character for tracing
               <path
-                key={`base-${i}`}
-                d={stroke}
+                d={strokes.join(' ')}
                 fill="hsl(var(--muted-foreground) / 0.15)"
+                className="tracing-char"
               />
-            ))}
-            {/* Strokes up to the highlighted one */}
-            {strokes.slice(0, highlightStroke).map((stroke, i) => (
-               <path
-                key={`done-${i}`}
-                d={stroke}
-                fill="hsl(var(--foreground))"
-              />
-            ))}
-            {/* Highlighted stroke */}
-            {strokes[highlightStroke] && (
-              <path
-                d={strokes[highlightStroke]}
-                fill="hsl(var(--tracing-color))"
-              />
+            ) : (
+              // Mode 2: Render stroke-by-stroke animation
+              <>
+                {/* Base character in light grey */}
+                {strokes.map((stroke, i) => (
+                  <path
+                    key={`base-${i}`}
+                    d={stroke}
+                    fill="hsl(var(--muted-foreground) / 0.15)"
+                  />
+                ))}
+                {/* Strokes up to the highlighted one */}
+                {strokes.slice(0, highlightStroke).map((stroke, i) => (
+                  <path
+                    key={`done-${i}`}
+                    d={stroke}
+                    fill="hsl(var(--foreground))"
+                  />
+                ))}
+                {/* Highlighted stroke */}
+                {strokes[highlightStroke] && (
+                  <path
+                    d={strokes[highlightStroke]}
+                    fill="hsl(var(--tracing-color))"
+                  />
+                )}
+              </>
             )}
           </g>
         </svg>

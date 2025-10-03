@@ -21,6 +21,10 @@ const GridComponents = {
 export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, isExample = false }: CharacterGridProps) {
   const GridPattern = GridComponents[gridType];
 
+  // This component is now ONLY for the top-left example character.
+  // All other tracing grids are handled by TracingCharacterGrid.
+  if (!isExample) return null;
+
   return (
     <div className={cn("flex flex-col items-center", isExample && 'w-32 h-32 flex-shrink-0' )}>
       <div className={cn("text-center text-sm text-muted-foreground h-6", (isExample || !showPinyin) && "invisible")}>
@@ -34,7 +38,7 @@ export function CharacterGrid({ char, details, gridType, showPinyin, isTracing, 
         <span
           className={cn(
             "absolute inset-0 flex items-center justify-center font-body",
-            isExample ? "text-8xl" : "text-[8vw] sm:text-[6vw] md:text-[5vw] lg:text-[4vw]",
+            "text-8xl", // Always large for the example
             isTracing ? "text-gray-300 tracing-char" : "text-black"
           )}
         >
