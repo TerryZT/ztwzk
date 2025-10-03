@@ -21,7 +21,7 @@ export function PinyinGrid({ pinyin, show = false }: PinyinGridProps) {
       
       {/* Pinyin text */}
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-sm text-muted-foreground bg-background px-1">
+        <span className="text-sm text-muted-foreground">
           {pinyin}
         </span>
       </div>
