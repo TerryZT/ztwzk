@@ -244,9 +244,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 gridType={settings.gridType}
                                 isExample={true}
                             />
-                            <div className="flex-1">
-                                {details && <CharacterInfo details={details} strokeCount={strokeCount} showPinyin={settings.showPinyin} />}
-                            </div>
+                            <CharacterInfo details={details} strokeCount={strokeCount} showPinyin={settings.showPinyin} />
                         </div>
                         
                         {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
