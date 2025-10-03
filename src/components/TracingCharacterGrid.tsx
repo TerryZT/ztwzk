@@ -11,6 +11,8 @@ interface TracingCharacterGridProps {
   highlightStroke?: number;
   isTracing?: boolean;
   isExample?: boolean;
+  pinyin?: string;
+  showPinyin?: boolean;
 }
 
 const GridComponents = {
@@ -24,14 +26,18 @@ export function TracingCharacterGrid({
   gridType, 
   highlightStroke = -1, 
   isTracing = false, 
-  isExample = false 
+  isExample = false,
+  pinyin,
+  showPinyin = false,
 }: TracingCharacterGridProps) {
   const GridPattern = GridComponents[gridType];
   const viewBoxSize = 1024;
-  const yOffset = -900;
   
   return (
     <div className={cn("flex flex-col items-center", isExample ? 'w-32 h-32 flex-shrink-0' : 'w-full')}>
+       <div className="h-6 flex items-center justify-center text-sm text-muted-foreground">
+        {!isExample && showPinyin && pinyin}
+      </div>
       <div className={cn(
           "relative w-full aspect-square border-2 border-muted-foreground/50 bg-background"
         )}>
@@ -40,7 +46,7 @@ export function TracingCharacterGrid({
           className="absolute inset-0 w-full h-full"
           viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
-          <g transform={`scale(1, -1) translate(0, ${yOffset})`}>
+          <g transform="scale(1, -1) translate(0, -900)">
             {isTracing ? (
               // Mode 1: Render the full character for tracing
               <path
@@ -85,8 +91,6 @@ export function TracingCharacterGrid({
           </g>
         </svg>
       </div>
-      {/* Placeholder for details for non-example grids. This helps align rows. */}
-      {!isExample && <div className="h-6 w-full" />} 
     </div>
   );
 }

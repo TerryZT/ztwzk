@@ -121,11 +121,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     }
   };
   
-  const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number) => {
+  const renderStrokePracticeGrids = (char: string, strokes: string[], strokeCount: number, gridsPerRow: number, details: CharacterDetails) => {
     if (strokeCount === 0 || settings.tracingRows === 0) return null;
   
     // 1. Create a single, complete "practice unit" template.
     const practiceUnitTemplate: React.ReactNode[] = [];
+    const pinyin = details.pinyin?.[0];
     
     // Add stroke-by-stroke grids
     for (let i = 0; i < strokeCount; i++) {
@@ -135,6 +136,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
           strokes={strokes}
           gridType={settings.gridType}
           highlightStroke={i}
+          pinyin={pinyin}
+          showPinyin={settings.showPinyin}
         />
       );
     }
@@ -154,6 +157,8 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
           strokes={strokes}
           gridType={settings.gridType}
           isTracing={true}
+          pinyin={pinyin}
+          showPinyin={settings.showPinyin}
         />
       );
     }
@@ -194,7 +199,7 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
   
   
   const allCharsLoaded = useMemo(() => {
-    if (uniqueChars.length === 0) return false;
+    if (uniqueChars.length === 0) return true;
     return uniqueChars.every(char => characterDataMap.has(char) && characterDataMap.get(char)?.details);
   }, [uniqueChars, characterDataMap]);
   
@@ -203,11 +208,11 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
       <div className="flex justify-between items-center mb-4 no-print">
         <h2 className="text-xl font-bold font-headline">预览</h2>
         <div className="flex gap-2">
-           <Button onClick={handlePrint} disabled={isLoading || isDownloading || !allCharsLoaded}>
+           <Button onClick={handlePrint} disabled={isLoading || isDownloading || uniqueChars.length === 0}>
             {isLoading ? <Loader2 className="animate-spin" /> : <Printer />}
             {isLoading ? "加载中..." : "打印"}
           </Button>
-          <Button onClick={handleDownloadPdf} disabled={isLoading || isDownloading || !allCharsLoaded}>
+          <Button onClick={handleDownloadPdf} disabled={isLoading || isDownloading || uniqueChars.length === 0}>
             {isDownloading ? <Loader2 className="animate-spin" /> : <Download />}
             {isDownloading ? "下载中..." : "下载PDF"}
           </Button>
@@ -244,10 +249,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
                                 gridType={settings.gridType}
                                 isExample={true}
                             />
-                            <CharacterInfo details={details} strokeCount={strokeCount} showPinyin={settings.showPinyin} />
+                            <div className="flex-1">
+                                <CharacterInfo details={details} strokeCount={strokeCount} />
+                            </div>
                         </div>
-                        
-                        {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow)}
+                        <div className="h-6" />
+                        {renderStrokePracticeGrids(char, strokes, strokeCount, gridsPerRow, details)}
 
                     </div>
                   )
