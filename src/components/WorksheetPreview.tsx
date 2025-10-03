@@ -135,9 +135,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     const strokeCount = strokes.length;
     const gridsPerRow = settings.gridCount;
 
-    const strokeGrids = [];
+    const allGrids: React.ReactNode[] = [];
+    
+    // Create the "stroke-by-stroke" learning row
+    const strokePracticeGrids = [];
     for (let i = 0; i < strokeCount; i++) {
-        strokeGrids.push(
+        strokePracticeGrids.push(
             <TracingCharacterGrid
                 key={`stroke-by-stroke-${char}-${i}`}
                 strokes={strokes}
@@ -149,11 +152,12 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
         );
     }
 
-    const remainingInLastStrokeRow = strokeGrids.length % gridsPerRow;
-    if (remainingInLastStrokeRow > 0) {
-        const fillerCount = gridsPerRow - remainingInLastStrokeRow;
+    // Fill the rest of the stroke practice row with tracing grids
+    const remainingInStrokeRow = strokePracticeGrids.length % gridsPerRow;
+    if (remainingInStrokeRow > 0) {
+        const fillerCount = gridsPerRow - remainingInStrokeRow;
         for (let i = 0; i < fillerCount; i++) {
-            strokeGrids.push(
+            strokePracticeGrids.push(
                 <TracingCharacterGrid
                     key={`stroke-fill-${char}-${i}`}
                     strokes={strokes}
@@ -165,25 +169,11 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
             );
         }
     }
-
-    const tracingGrids = [];
-    if (settings.tracingRows > 0) {
-        const totalPureTracingGrids = gridsPerRow * settings.tracingRows;
-        for (let i = 0; i < totalPureTracingGrids; i++) {
-            tracingGrids.push(
-                <TracingCharacterGrid
-                    key={`pure-trace-${char}-${i}`}
-                    strokes={strokes}
-                    gridType={settings.gridType}
-                    isTracing={true}
-                    showPinyin={settings.showPinyin}
-                    pinyin={details.pinyin[0]}
-                />
-            );
-        }
+    
+    // Repeat the stroke practice row based on `tracingRows`
+    for (let i = 0; i < settings.tracingRows; i++) {
+        allGrids.push(...strokePracticeGrids);
     }
-
-    const allGrids = [...strokeGrids, ...tracingGrids];
 
     const rows = [];
     for (let i = 0; i < allGrids.length; i += gridsPerRow) {
@@ -268,4 +258,5 @@ export function WorksheetPreview({ settings }: { settings: Settings }) {
     </div>
   );
 }
+
 
