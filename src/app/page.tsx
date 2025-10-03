@@ -12,7 +12,7 @@ export default function Home() {
     gridCount: 8,
     tracingRows: 2,
     gridType: "tian-zi-ge",
-    showPinyin: true,
+    showPinyin: false,
   });
 
   return (
