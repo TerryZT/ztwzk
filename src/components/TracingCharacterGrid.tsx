@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { GridType } from "@/lib/types";
@@ -42,12 +41,7 @@ export function TracingCharacterGrid({
     )}>
       {!isExample && (
          <div className="h-6 w-full relative mb-0.5">
-          {showPinyin && (
-            <>
-              <div className="absolute text-center w-full text-xs text-muted-foreground">{pinyin}</div>
-              <PinyinGrid pinyin={pinyin} show={true} />
-            </>
-          )}
+           <PinyinGrid pinyin={pinyin} show={showPinyin} />
         </div>
       )}
       <div className={cn(
